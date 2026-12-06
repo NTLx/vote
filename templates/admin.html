@@ -18,24 +18,8 @@
     <section class="card">
         <h2>创建投票</h2>
         <form method="post" action="{{ url_for('create_poll') }}" class="stack">
-            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-            <label>标题
-                <input name="title" maxlength="100" value="{{ form.title if form else '' }}" required>
-            </label>
-            <label>说明 <span class="muted small">可选</span>
-                <textarea name="description" rows="3" maxlength="1200">{{ form.description if form else '' }}</textarea>
-            </label>
-            <label>投票方式
-                <select name="mode">
-                    <option value="single">单选</option>
-                    <option value="multiple" {% if form and form.mode == 'multiple' %}selected{% endif %}>多选</option>
-                </select>
-            </label>
-            <label>选项
-                <span class="muted small field-help">每行一个选项，填写 2–20 个。</span>
-                <textarea name="options" rows="5" required>{{ form.options if form else '' }}</textarea>
-            </label>
-            <button class="button primary-button" type="submit">发布投票</button>
+            {% set poll = none %}
+            {% include "poll_fields.html" %}
         </form>
     </section>
     {% if polls is not none %}
@@ -50,6 +34,7 @@
             </div>
             <form method="post" action="{{ url_for('change_status', poll_id=poll.id) }}">
                 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                <a class="button quiet" href="{{ url_for('edit_poll', poll_id=poll.id) }}">编辑</a>
                 <button class="button quiet" type="submit" name="status" value="{{ 'closed' if poll.is_open else 'open' }}">{{ '结束投票' if poll.is_open else '重新开放' }}</button>
             </form>
         </div>

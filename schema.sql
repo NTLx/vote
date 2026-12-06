@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS polls (
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     mode TEXT NOT NULL CHECK (mode IN ('single', 'multiple')),
-    is_open INTEGER NOT NULL DEFAULT 1 CHECK (is_open IN (0, 1))
+    is_open INTEGER NOT NULL DEFAULT 1 CHECK (is_open IN (0, 1)),
+    creator_id TEXT REFERENCES voters(id)
 );
 
 CREATE TABLE IF NOT EXISTS options (

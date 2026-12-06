@@ -1,5 +1,6 @@
 import hmac
 import os
+import re
 import secrets
 import sqlite3
 import time
@@ -45,6 +46,9 @@ with closing(connect()) as initial_db:
             initial_db.execute("ALTER TABLE voters ADD COLUMN password_hash TEXT")
         if "auth_version" not in columns:
             initial_db.execute("ALTER TABLE voters ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0")
+        poll_columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(polls)")}
+        if "creator_id" not in poll_columns:
+            initial_db.execute("ALTER TABLE polls ADD COLUMN creator_id TEXT REFERENCES voters(id)")
 
 
 def database():
@@ -105,7 +109,7 @@ def response_headers(response):
         "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; "
         "base-uri 'none'; frame-ancestors 'none'"
     )
-    if request.endpoint == "admin_reset_password":
+    if request.endpoint in ("admin_reset_password", "split_bill"):
         response.headers["Content-Security-Policy"] += "; script-src 'self'"
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
@@ -124,7 +128,7 @@ def template_helpers():
 def error_page(error):
     descriptions = {
         400: error.description,
-        403: "请先登录管理员账户。",
+        403: error.description,
         404: "这个页面或投票不存在。",
         413: "提交内容太长，请缩短后重试。",
     }
@@ -176,6 +180,8 @@ def index(poll_id=None):
     return render_template(
         "index.html", polls=polls, poll=poll, options=list(options.values()),
         voter=voter, participants=len(participants),
+        can_create=is_admin() or (voter and voter["registered"]),
+        can_edit=poll and can_edit_poll(poll, voter),
     )
 
 
@@ -363,6 +369,72 @@ def vote(poll_id):
     return redirect(destination, code=303)
 
 
+@app.route("/aa", methods=["GET", "POST"])
+def split_bill():
+    db = database()
+    inputs = request.form if request.method == "POST" else request.args
+    polls = db.execute("SELECT id, title FROM polls ORDER BY is_open DESC, id DESC").fetchall()
+    poll_id = inputs.get("poll_id", type=int)
+    poll = next((item for item in polls if item["id"] == poll_id), None)
+    options = db.execute(
+        "SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll["id"],)
+    ).fetchall() if poll else []
+    option_id = inputs.get("option_id", type=int)
+    option = next((item for item in options if item["id"] == option_id), None)
+    selected_id = option["id"] if option else None
+    participants = db.execute(
+        """
+        SELECT v.id, v.nickname
+        FROM selections AS s
+        JOIN options AS o ON o.id = s.option_id
+        JOIN voters AS v ON v.id = s.voter_id
+        WHERE o.poll_id = ? AND (? IS NULL OR o.id = ?)
+        GROUP BY v.id
+        ORDER BY MIN(s.id)
+        """,
+        (poll["id"], selected_id, selected_id),
+    ).fetchall() if poll else []
+    total = inputs.get("total", "").strip()
+    default_weight = inputs.get("default_weight", "").strip()
+    weights = {person["id"]: inputs.get(f"weight_{person['id']}", "").strip() for person in participants}
+    amounts = []
+    error = None
+    if request.method == "POST" and inputs.get("action") == "calculate":
+        if not poll or (inputs.get("option_id") and not option):
+            error = "请选择有效的投票与均摊范围。"
+        elif not participants:
+            error = "所选范围暂无参与者。"
+        elif not re.fullmatch(r"[0-9]{1,18}", total):
+            error = "请输入 0 或正整数作为总金额，最多 18 位。"
+        else:
+            try:
+                default_units = weight_units(default_weight or "1")
+                units = [
+                    weight_units(weights[person["id"]]) if weights[person["id"]] else default_units
+                    for person in participants
+                ]
+            except ValueError:
+                error = "权重须为非负数字，最多 12 位整数及 2 位小数。"
+            else:
+                units_total = sum(units)
+                if not units_total:
+                    error = "至少一位参与者的权重必须大于 0。"
+                else:
+                    amounts = [(int(total) * weight + units_total - 1) // units_total for weight in units]
+    return render_template(
+        "split.html", polls=polls, poll=poll, options=options, option=option,
+        participants=participants, total=total, default_weight=default_weight, weights=weights,
+        results=list(zip(participants, amounts)), total_rounded=sum(amounts), error=error,
+    ), 422 if error else 200
+
+
+def weight_units(value):
+    if not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,2})?", value):
+        raise ValueError("Invalid weight")
+    whole, _, fractional = value.partition(".")
+    return int(whole) * 100 + int(fractional.ljust(2, "0"))
+
+
 @app.get("/admin")
 def admin():
     if not is_admin():
@@ -398,43 +470,115 @@ def admin_logout():
     return redirect(url_for("index"), code=303)
 
 
-@app.post("/admin/polls")
-def create_poll():
-    if not is_admin():
-        abort(403)
-    title = request.form.get("title", "").strip()
-    description = request.form.get("description", "").strip()
-    mode = request.form.get("mode", "")
-    options_text = request.form.get("options", "")
-    options = [line.strip() for line in options_text.splitlines() if line.strip()]
-    form = {"title": title, "description": description, "mode": mode, "options": options_text}
-    if not title or len(title) > 100 or len(description) > 1200 or mode not in ("single", "multiple"):
-        flash("请检查投票标题、说明和投票方式。", "error")
-    elif not 2 <= len(options) <= 20 or any(len(option) > 100 for option in options):
-        flash("请输入 2–20 个选项，每行一个，每个最多 100 字。", "error")
-    elif len(set(options)) != len(options):
-        flash("每个选项需要不同的名称。", "error")
-    else:
-        db = database()
-        with db:
-            poll_id = db.execute(
-                "INSERT INTO polls (title, description, mode) VALUES (?, ?, ?)",
-                (title, description, mode),
-            ).lastrowid
-            db.executemany(
-                "INSERT INTO options (poll_id, label) VALUES (?, ?)",
-                ((poll_id, option) for option in options),
-            )
-        flash("投票已发布。")
-        return redirect(url_for("index", poll_id=poll_id), code=303)
+def can_edit_poll(poll, voter):
+    return is_admin() or (voter and voter["registered"] and poll["creator_id"] == voter["id"])
 
-    return render_template("admin.html", polls=None, form=form), 422
+
+def poll_form():
+    return {
+        "title": request.form.get("title", "").strip(),
+        "description": request.form.get("description", "").strip(),
+        "mode": request.form.get("mode", ""),
+        "options": request.form.get("options", ""),
+    }
+
+
+def option_lines(text):
+    return [label.strip() for label in text.splitlines() if label.strip()]
+
+
+def poll_form_error(form, labels):
+    if not form["title"] or len(form["title"]) > 100 or len(form["description"]) > 1200:
+        return "请检查投票标题和说明。"
+    if not 2 <= len(labels) <= 20 or any(not label or len(label) > 100 for label in labels):
+        return "需要 2–20 个非空选项，每个最多 100 字。"
+    if len(set(labels)) != len(labels):
+        return "每个选项需要不同的名称。"
+    return None
+
+
+@app.post("/admin/polls")
+@app.route("/polls/new", methods=["GET", "POST"])
+def create_poll():
+    voter = current_voter()
+    if not is_admin() and not (voter and voter["registered"]):
+        flash("请先登录后创建投票。", "error")
+        return redirect(url_for("voter_account", action="login"), code=303)
+    if request.method == "GET":
+        return render_template("poll_editor.html", form=None, poll=None)
+
+    form = poll_form()
+    labels = option_lines(form["options"])
+    error = poll_form_error(form, labels)
+    if form["mode"] not in ("single", "multiple"):
+        error = "请选择单选或多选。"
+    if error:
+        flash(error, "error")
+        return render_template("poll_editor.html", form=form, poll=None), 422
+    db = database()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        voter = current_voter()
+        if not is_admin() and not (voter and voter["registered"]):
+            abort(403, "请先登录后创建投票。")
+        creator_id = voter["id"] if voter and voter["registered"] else None
+        poll_id = db.execute(
+            "INSERT INTO polls (title, description, mode, creator_id) VALUES (?, ?, ?, ?)",
+            (form["title"], form["description"], form["mode"], creator_id),
+        ).lastrowid
+        db.executemany(
+            "INSERT INTO options (poll_id, label) VALUES (?, ?)",
+            ((poll_id, label) for label in labels),
+        )
+    flash("投票已发布。")
+    return redirect(url_for("index", poll_id=poll_id), code=303)
+
+
+@app.route("/polls/<int:poll_id>/edit", methods=["GET", "POST"])
+def edit_poll(poll_id):
+    db = database()
+    with db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        poll = db.execute("SELECT * FROM polls WHERE id = ?", (poll_id,)).fetchone()
+        if not poll:
+            abort(404)
+        if not can_edit_poll(poll, current_voter()):
+            abort(403, "只有投票创建人或管理员可以编辑此投票。")
+        options = db.execute("SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll_id,)).fetchall()
+        if request.method == "GET":
+            return render_template("poll_editor.html", poll=poll, form=poll, options=options)
+
+        form = poll_form()
+        labels = [request.form.get(f"option_{option['id']}", "").strip() for option in options]
+        new_labels = option_lines(form["options"])
+        error = poll_form_error(form, labels + new_labels)
+        if error:
+            flash(error, "error")
+            options = [{"id": option["id"], "label": label} for option, label in zip(options, labels)]
+            return render_template("poll_editor.html", poll=poll, form=form, options=options), 422
+
+        db.execute(
+            "UPDATE polls SET title = ?, description = ? WHERE id = ?",
+            (form["title"], form["description"], poll_id),
+        )
+        # Existing ballots reference the option ID, so renaming never changes the selections.
+        db.executemany(
+            "UPDATE options SET label = ? WHERE id = ?",
+            ((label, option["id"]) for option, label in zip(options, labels)),
+        )
+        db.executemany(
+            "INSERT INTO options (poll_id, label) VALUES (?, ?)",
+            ((poll_id, label) for label in new_labels),
+        )
+    flash("投票详情已更新。")
+    return redirect(url_for("index", poll_id=poll_id), code=303)
 
 
 @app.post("/admin/polls/<int:poll_id>/status")
 def change_status(poll_id):
     if not is_admin():
-        abort(403)
+        abort(403, "请先登录管理员账户。")
     status = request.form.get("status")
     if status not in ("open", "closed"):
         abort(400, "投票状态无效。")
@@ -463,7 +607,7 @@ def admin_users():
 @app.route("/admin/users/<voter_id>/reset-password", methods=["GET", "POST"])
 def admin_reset_password(voter_id):
     if not is_admin():
-        abort(403)
+        abort(403, "请先登录管理员账户。")
     db = database()
     new_password = None
     if request.method == "GET":
