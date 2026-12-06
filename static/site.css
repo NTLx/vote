@@ -255,7 +255,7 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 #copy-status:empty { display: none; }
 
 .poll-tools { margin-bottom: 20px; }
-.edit-poll { display: inline-block; margin-top: 10px; }
+.edit-poll { margin-top: 14px; }
 .editor { max-width: 640px; margin-inline: auto; }
 .editor fieldset.stack { margin: 0; }
 .editor fieldset legend { margin-bottom: 0; }

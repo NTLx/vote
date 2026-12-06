@@ -15,13 +15,14 @@
         {% if action == 'set-password' %}
         <input type="hidden" name="nickname" value="{{ voter.nickname }}" autocomplete="username">
         {% else %}
-        <label>{{ t('昵称') }}
-            <input name="nickname" autocomplete="username" maxlength="32" value="{{ nickname }}" required>
+        <label>{{ t('昵称或管理员账户' if action == 'login' else '昵称') }}
+            <input name="nickname" autocomplete="username" {% if action == 'register' %}maxlength="32"{% endif %}
+                   value="{{ nickname }}" required>
         </label>
         {% endif %}
         <label>{{ t('密码') }}
             {% if action != 'login' %}<span class="muted small field-help">{{ t('8–128 个字符') }}</span>{% endif %}
-            <input name="password" type="password" maxlength="128"
+            <input name="password" type="password" {% if action != 'login' %}maxlength="128"{% endif %}
                    autocomplete="{{ 'current-password' if action == 'login' else 'new-password' }}"
                    {% if action != 'login' %}minlength="8"{% endif %} required>
         </label>

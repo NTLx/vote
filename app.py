@@ -213,7 +213,7 @@ def voter_account(action):
     poll_id = request.args.get("poll_id", type=int)
     destination = url_for("index", poll_id=poll_id) if poll_id is not None else url_for("index")
     if is_admin():
-        return redirect(url_for("admin_nickname", poll_id=poll_id), code=303)
+        return redirect(destination, code=303)
     voter = current_voter()
     if action == "set-password":
         if not voter or voter["registered"]:
@@ -221,7 +221,8 @@ def voter_account(action):
     elif voter:
         return redirect(destination, code=303)
 
-    nickname = request.form.get("nickname", "").strip()
+    username = request.form.get("nickname", "")
+    nickname = username.strip()
     if request.method == "GET":
         return render_template(
             "account.html", action=action, voter=voter, poll_id=poll_id,
@@ -232,6 +233,8 @@ def voter_account(action):
     key = nickname_key(nickname)
     db = database()
     if action == "login":
+        if valid_admin_credentials(username, password):
+            return sign_in_admin(destination)
         account = db.execute(
             "SELECT id, password_hash, auth_version FROM voters WHERE nickname_key = ?", (key,)
         ).fetchone()
@@ -239,7 +242,7 @@ def voter_account(action):
             account["password_hash"], password
         ):
             return sign_in_voter(account["id"], account["auth_version"], destination)
-        flash("昵称或密码不正确。", "error")
+        flash("账户或密码不正确。", "error")
     elif not 8 <= len(password) <= 128:
         flash("密码需要填写 8–128 个字符。", "error")
     elif action == "set-password":
@@ -495,16 +498,27 @@ def admin_nickname():
     return redirect(destination, code=303)
 
 
-@app.post("/admin/login")
-def admin_login():
-    username_matches = secure_equals(request.form.get("username", ""), ADMIN_USERNAME)
-    password_matches = secure_equals(request.form.get("password", ""), ADMIN_PASSWORD)
-    if not (username_matches and password_matches):
-        flash("管理员账户或密码不正确。", "error")
-        return redirect(url_for("admin"), code=303)
+def valid_admin_credentials(username, password):
+    username_matches = secure_equals(username, ADMIN_USERNAME)
+    password_matches = secure_equals(password, ADMIN_PASSWORD)
+    return username_matches and password_matches
+
+
+def sign_in_admin(destination):
     session["admin_until"] = int(time.time()) + 8 * 60 * 60
     session["csrf"] = secrets.token_urlsafe(32)
-    return redirect(url_for("admin"), code=303)
+    return redirect(destination, code=303)
+
+
+@app.post("/admin/login")
+def admin_login():
+    destination = url_for("admin")
+    if is_admin():
+        return redirect(destination, code=303)
+    if not valid_admin_credentials(request.form.get("username", ""), request.form.get("password", "")):
+        flash("管理员账户或密码不正确。", "error")
+        return redirect(destination, code=303)
+    return sign_in_admin(destination)
 
 
 @app.post("/admin/logout")
