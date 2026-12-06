@@ -60,7 +60,11 @@
                 </div>
                 {% elif poll.is_open %}
                 <div class="form-actions">
+                    {% if admin_active %}
+                    <a class="button primary-button" href="{{ url_for('admin_nickname', poll_id=poll_id) }}">{{ t('设置管理员昵称') }}</a>
+                    {% else %}
                     <a class="button primary-button" href="{{ url_for('voter_account', action=account_action, poll_id=poll_id) }}">{{ t('设置密码后投票' if voter else '登录后投票') }}</a>
+                    {% endif %}
                 </div>
                 {% endif %}
             </form>
@@ -83,11 +87,11 @@
             </div>
             {% if can_vote %}
             <div class="form-actions">
-                <a class="button secondary-button" href="{{ url_for('change_nickname', poll_id=poll_id) }}">{{ t('更改昵称') }}</a>
-                <form method="post" action="{{ url_for('voter_logout') }}">
+                <a class="button secondary-button" href="{{ url_for('admin_nickname' if admin_active else 'change_nickname', poll_id=poll_id) }}">{{ t('更改昵称') }}</a>
+                <form method="post" action="{{ url_for('admin_logout' if admin_active else 'voter_logout') }}">
                     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
                     {% if poll %}<input type="hidden" name="poll_id" value="{{ poll.id }}">{% endif %}
-                    <button class="button quiet" type="submit">{{ t('退出登录') }}</button>
+                    <button class="button quiet" type="submit">{{ t('退出管理' if admin_active else '退出登录') }}</button>
                 </form>
             </div>
             {% else %}
@@ -96,6 +100,10 @@
                 <a class="button secondary-button" href="{{ url_for('voter_account', action='set-password', poll_id=poll_id) }}">{{ t('设置密码') }}</a>
             </div>
             {% endif %}
+            {% elif admin_active %}
+            <div class="form-actions">
+                <a class="button secondary-button" href="{{ url_for('admin_nickname', poll_id=poll_id) }}">{{ t('设置管理员昵称') }}</a>
+            </div>
             {% else %}
             <div class="form-actions">
                 <a class="button secondary-button" href="{{ url_for('voter_account', action='login', poll_id=poll_id) }}">{{ t('登录') }}</a>

@@ -6,6 +6,11 @@ CREATE TABLE IF NOT EXISTS voters (
     auth_version INTEGER NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS admin_profile (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    voter_id TEXT NOT NULL UNIQUE REFERENCES voters(id)
+);
+
 CREATE TABLE IF NOT EXISTS polls (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL,

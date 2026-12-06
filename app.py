@@ -1,6 +1,5 @@
 import hmac
 import os
-import re
 import secrets
 import sqlite3
 import time
@@ -9,7 +8,7 @@ from contextlib import closing
 from datetime import timedelta
 from pathlib import Path
 
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from i18n import ENGLISH, template_language
@@ -80,7 +79,19 @@ def is_admin():
     return session.get("admin_until", 0) > time.time()
 
 
+def admin_voter():
+    return database().execute(
+        """
+        SELECT v.id, v.nickname, 1 AS registered
+        FROM admin_profile AS a JOIN voters AS v ON v.id = a.voter_id
+        WHERE a.id = 1
+        """
+    ).fetchone()
+
+
 def current_voter():
+    if is_admin():
+        return admin_voter()
     voter_id = session.get("voter_id")
     if not voter_id:
         return None
@@ -98,7 +109,7 @@ def current_voter():
 
 @app.before_request
 def validate_post():
-    if request.method == "POST":
+    if request.method == "POST" and request.endpoint is not None:
         expected = session.get("csrf")
         if not expected or not secure_equals(request.form.get("csrf", ""), expected):
             abort(400, "页面已过期，请刷新后重试。")
@@ -111,6 +122,8 @@ def response_headers(response):
         "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; "
         "base-uri 'none'; frame-ancestors 'none'; script-src 'self'"
     )
+    if request.endpoint == "split_bill":
+        response.headers["Content-Security-Policy"] += "; connect-src 'self'"
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -187,7 +200,7 @@ def index(poll_id=None):
     return render_template(
         "index.html", polls=polls, poll=poll, options=list(options.values()),
         voter=voter, participants=len(participants),
-        can_create=is_admin() or (voter and voter["registered"]),
+        admin_active=is_admin(), can_create=is_admin() or (voter and voter["registered"]),
         can_edit=poll and can_edit_poll(poll, voter),
     )
 
@@ -199,6 +212,8 @@ def voter_account(action):
 
     poll_id = request.args.get("poll_id", type=int)
     destination = url_for("index", poll_id=poll_id) if poll_id is not None else url_for("index")
+    if is_admin():
+        return redirect(url_for("admin_nickname", poll_id=poll_id), code=303)
     voter = current_voter()
     if action == "set-password":
         if not voter or voter["registered"]:
@@ -280,6 +295,8 @@ def sign_in_voter(voter_id, auth_version, destination):
 
 @app.post("/account/logout")
 def voter_logout():
+    if is_admin():
+        return redirect(url_for("index"), code=303)
     voter = current_voter()
     if voter and voter["registered"]:
         session.pop("voter_id", None)
@@ -293,6 +310,8 @@ def voter_logout():
 @app.route("/account/nickname", methods=["GET", "POST"])
 def change_nickname():
     poll_id = request.args.get("poll_id", type=int)
+    if is_admin():
+        return redirect(url_for("admin_nickname", poll_id=poll_id), code=303)
     destination = url_for("index", poll_id=poll_id)
     login = url_for("voter_account", action="login", poll_id=poll_id)
     if request.method == "GET":
@@ -338,7 +357,10 @@ def vote(poll_id):
         db.execute("BEGIN IMMEDIATE")
         voter = current_voter()
         if not voter or not voter["registered"]:
-            flash("请先登录。" if not voter else "请先为旧昵称设置密码。", "error")
+            message = "请先为旧昵称设置密码。" if voter else "请先登录。"
+            if is_admin():
+                message = "请先设置管理员昵称。"
+            flash(message, "error")
             return redirect(destination, code=303)
 
         poll = db.execute("SELECT * FROM polls WHERE id = ?", (poll_id,)).fetchone()
@@ -376,70 +398,39 @@ def vote(poll_id):
     return redirect(destination, code=303)
 
 
-@app.route("/aa", methods=["GET", "POST"])
+@app.get("/aa")
 def split_bill():
-    db = database()
-    inputs = request.form if request.method == "POST" else request.args
-    polls = db.execute("SELECT id, title FROM polls ORDER BY is_open DESC, id DESC").fetchall()
-    poll_id = inputs.get("poll_id", type=int)
+    polls = database().execute("SELECT id, title FROM polls ORDER BY is_open DESC, id DESC").fetchall()
+    poll_id = request.args.get("poll_id", type=int)
     poll = next((item for item in polls if item["id"] == poll_id), None)
-    options = db.execute(
-        "SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll["id"],)
-    ).fetchall() if poll else []
-    option_id = inputs.get("option_id", type=int)
-    option = next((item for item in options if item["id"] == option_id), None)
-    selected_id = option["id"] if option else None
-    participants = db.execute(
-        """
-        SELECT v.id, v.nickname
-        FROM selections AS s
-        JOIN options AS o ON o.id = s.option_id
-        JOIN voters AS v ON v.id = s.voter_id
-        WHERE o.poll_id = ? AND (? IS NULL OR o.id = ?)
-        GROUP BY v.id
-        ORDER BY MIN(s.id)
-        """,
-        (poll["id"], selected_id, selected_id),
-    ).fetchall() if poll else []
-    total = inputs.get("total", "").strip()
-    default_weight = inputs.get("default_weight", "").strip()
-    weights = {person["id"]: inputs.get(f"weight_{person['id']}", "").strip() for person in participants}
-    amounts = []
-    error = None
-    if request.method == "POST" and inputs.get("action") == "calculate":
-        if not poll or (inputs.get("option_id") and not option):
-            error = "请选择有效的投票与均摊范围。"
-        elif not participants:
-            error = "所选范围暂无参与者。"
-        elif not re.fullmatch(r"[0-9]{1,18}", total):
-            error = "请输入 0 或正整数作为总金额，最多 18 位。"
-        else:
-            try:
-                default_units = weight_units(default_weight or "1")
-                units = [
-                    weight_units(weights[person["id"]]) if weights[person["id"]] else default_units
-                    for person in participants
-                ]
-            except ValueError:
-                error = "权重须为非负数字，最多 12 位整数及 2 位小数。"
-            else:
-                units_total = sum(units)
-                if not units_total:
-                    error = "至少一位参与者的权重必须大于 0。"
-                else:
-                    amounts = [(int(total) * weight + units_total - 1) // units_total for weight in units]
-    return render_template(
-        "split.html", polls=polls, poll=poll, options=options, option=option,
-        participants=participants, total=total, default_weight=default_weight, weights=weights,
-        results=list(zip(participants, amounts)), total_rounded=sum(amounts), error=error,
-    ), 422 if error else 200
+    return render_template("split.html", polls=polls, poll=poll)
 
 
-def weight_units(value):
-    if not re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,2})?", value):
-        raise ValueError("Invalid weight")
-    whole, _, fractional = value.partition(".")
-    return int(whole) * 100 + int(fractional.ljust(2, "0"))
+@app.get("/aa/polls/<int:poll_id>")
+def split_poll(poll_id):
+    if poll_id > 2**63 - 1:
+        abort(404)
+    db = database()
+    with db:
+        db.execute("BEGIN")
+        options = db.execute("SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll_id,)).fetchall()
+        if not options:
+            abort(404)
+        votes = db.execute(
+            """
+            SELECT s.option_id, v.nickname
+            FROM selections AS s
+            JOIN options AS o ON o.id = s.option_id
+            JOIN voters AS v ON v.id = s.voter_id
+            WHERE o.poll_id = ?
+            ORDER BY s.id
+            """,
+            (poll_id,),
+        ).fetchall()
+    return jsonify(
+        options=[{"id": str(row["id"]), "label": row["label"]} for row in options],
+        votes=[{"option_id": str(row["option_id"]), "nickname": row["nickname"]} for row in votes],
+    )
 
 
 @app.get("/admin")
@@ -455,7 +446,53 @@ def admin():
         GROUP BY p.id ORDER BY p.is_open DESC, p.id DESC
         """
     ).fetchall()
-    return render_template("admin.html", polls=polls)
+    return render_template("admin.html", polls=polls, admin_profile=admin_voter())
+
+
+@app.route("/admin/nickname", methods=["GET", "POST"])
+def admin_nickname():
+    if not is_admin():
+        abort(403, "请先登录管理员账户。")
+    poll_id = request.args.get("poll_id", type=int)
+    from_dashboard = request.args.get("source") == "dashboard"
+    destination = url_for("admin") if from_dashboard else url_for("index", poll_id=poll_id)
+    profile = admin_voter()
+    context = {
+        "destination": destination,
+        "heading": "更改昵称" if profile else "设置管理员昵称",
+        "description": "管理员昵称会显示在你的选票上。登录仍使用管理员账户。",
+        "back": "返回投票管理" if from_dashboard else "返回投票",
+    }
+    if request.method == "GET":
+        return render_template("nickname.html", nickname=profile["nickname"] if profile else "", **context)
+
+    nickname = request.form.get("nickname", "").strip()
+    if not valid_nickname(nickname):
+        flash("请输入 1–32 个可显示字符作为昵称。", "error")
+        return render_template("nickname.html", nickname=nickname, **context), 422
+
+    db = database()
+    try:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            profile = admin_voter()
+            if profile:
+                db.execute(
+                    "UPDATE voters SET nickname = ?, nickname_key = ? WHERE id = ?",
+                    (nickname, nickname_key(nickname), profile["id"]),
+                )
+            else:
+                voter_id = secrets.token_urlsafe(24)
+                db.execute(
+                    "INSERT INTO voters (id, nickname, nickname_key) VALUES (?, ?, ?)",
+                    (voter_id, nickname, nickname_key(nickname)),
+                )
+                db.execute("INSERT INTO admin_profile (id, voter_id) VALUES (1, ?)", (voter_id,))
+    except sqlite3.IntegrityError:
+        flash("此昵称已被使用，请换一个。", "error")
+        return render_template("nickname.html", nickname=nickname, **context), 422
+    flash("昵称已更新。")
+    return redirect(destination, code=303)
 
 
 @app.post("/admin/login")
@@ -605,7 +642,9 @@ def admin_users():
     voters = database().execute(
         """
         SELECT id, nickname, password_hash IS NOT NULL AS registered
-        FROM voters ORDER BY nickname_key
+        FROM voters
+        WHERE id NOT IN (SELECT voter_id FROM admin_profile)
+        ORDER BY nickname_key
         """
     ).fetchall()
     return render_template("admin_users.html", voters=voters)
@@ -619,7 +658,11 @@ def admin_reset_password(voter_id):
     new_password = None
     if request.method == "GET":
         voter = db.execute(
-            "SELECT nickname, auth_version FROM voters WHERE id = ?", (voter_id,)
+            """
+            SELECT nickname, auth_version FROM voters
+            WHERE id = ? AND id NOT IN (SELECT voter_id FROM admin_profile)
+            """,
+            (voter_id,),
         ).fetchone()
         if not voter:
             abort(404)
@@ -631,7 +674,7 @@ def admin_reset_password(voter_id):
             voter = db.execute(
                 """
                 UPDATE voters SET password_hash = ?, auth_version = auth_version + 1
-                WHERE id = ? AND auth_version = ?
+                WHERE id = ? AND auth_version = ? AND id NOT IN (SELECT voter_id FROM admin_profile)
                 RETURNING nickname
                 """,
                 (password_hash, voter_id, expected_version),

@@ -10,6 +10,7 @@
 <div class="page-heading">
     <h1>{{ t('投票管理') }}</h1>
     <div class="heading-actions">
+        <a class="button quiet" href="{{ url_for('admin_nickname', source='dashboard') }}">{{ t('更改昵称' if admin_profile else '设置管理员昵称') }}</a>
         <a class="button secondary-button" href="{{ url_for('admin_users') }}">{{ t('用户管理') }}</a>
         <a class="button quiet" href="{{ url_for('index') }}">{{ t('返回投票') }}</a>
     </div>

@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% set page_title = '更改昵称' %}
-{% block navigation %}<a class="button quiet" href="{{ destination }}">{{ t('返回投票') }}</a>{% endblock %}
+{% set heading = heading | default(heading) %}
+{% set page_title = heading %}
+{% block navigation %}<a class="button quiet" href="{{ destination }}">{{ t(back | default('返回投票')) }}</a>{% endblock %}
 {% block content %}
 <section class="card login">
-    <h1>{{ t('更改昵称') }}</h1>
-    <p class="muted">{{ t('保存后请用新昵称登录。已有选票会显示新昵称，投票顺序保持不变。') }}</p>
+    <h1>{{ t(heading) }}</h1>
+    <p class="muted">{{ t(description | default('保存后请用新昵称登录。已有选票会显示新昵称，投票顺序保持不变。')) }}</p>
     <form method="post" class="stack">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         <label>{{ t('新昵称') }}
