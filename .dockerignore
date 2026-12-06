@@ -1,5 +1,6 @@
 .git
 .env
+/compose.yaml
 data
 __pycache__
 *.pyc
