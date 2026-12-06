@@ -31,6 +31,7 @@ POLL_STATUS = """
     COALESCE(p.deadline < :today, 0) AS deadline_passed,
     p.is_open AND (p.deadline IS NULL OR p.deadline >= :today) AS accepting_votes
 """
+POLL_ACTIVITY_ORDER = "accepting_votes DESC, CASE WHEN accepting_votes THEN p.last_activity_at END DESC, p.id DESC"
 
 if not ADMIN_USERNAME or not ADMIN_PASSWORD or not app.secret_key:
     raise RuntimeError("ADMIN_USERNAME, ADMIN_PASSWORD and SECRET_KEY must be set")
@@ -58,6 +59,17 @@ with closing(connect()) as initial_db:
             initial_db.execute("ALTER TABLE polls ADD COLUMN creator_id TEXT REFERENCES voters(id)")
         if "deadline" not in poll_columns:
             initial_db.execute("ALTER TABLE polls ADD COLUMN deadline TEXT")
+        if "last_activity_at" not in poll_columns:
+            initial_db.execute("ALTER TABLE polls ADD COLUMN last_activity_at TEXT")
+            initial_db.execute(
+                """
+                UPDATE polls AS p SET last_activity_at = (
+                    SELECT MAX(s.selected_at)
+                    FROM options AS o JOIN selections AS s ON s.option_id = o.id
+                    WHERE o.poll_id = p.id
+                )
+                """
+            )
         initial_db.execute("INSERT OR IGNORE INTO poll_sequence SELECT 1, COALESCE(MAX(id), 0) FROM polls")
 
 
@@ -186,20 +198,32 @@ def poll_with_status(db, poll_id):
     return poll
 
 
+def list_public_polls(db):
+    return db.execute(
+        f"SELECT p.*, {POLL_STATUS} FROM polls AS p ORDER BY {POLL_ACTIVITY_ORDER}",
+        {"today": poll_today()},
+    ).fetchall()
+
+
+def mark_polls_active(db, poll_ids):
+    db.executemany(
+        "UPDATE polls SET last_activity_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
+        ((poll_id,) for poll_id in poll_ids),
+    )
+
+
 @app.get("/")
 @app.get("/polls/<int:poll_id>")
 def index(poll_id=None):
     db = database()
     voter = current_voter()
-    polls = db.execute(
-        f"SELECT p.*, {POLL_STATUS} FROM polls AS p ORDER BY accepting_votes DESC, p.id DESC",
-        {"today": poll_today()},
-    ).fetchall()
-    poll = next((item for item in polls if item["id"] == poll_id), None)
-    if poll_id is None and polls:
-        poll = polls[0]
-    elif poll_id is not None and poll is None:
-        abort(404)
+    polls = list_public_polls(db)
+    if poll_id is None:
+        poll = polls[0] if polls else None
+    else:
+        poll = next((item for item in polls if item["id"] == poll_id), None)
+        if poll is None:
+            abort(404)
 
     options = {}
     participants = set()
@@ -466,16 +490,15 @@ def vote(poll_id):
             "INSERT INTO selections (option_id, voter_id) VALUES (?, ?)",
             ((option_id, voter["id"]) for option_id in sorted(choices - previous)),
         )
+        if choices != previous:
+            mark_polls_active(db, (poll_id,))
     flash("投票已保存。" if choices else "选票已撤回。")
     return redirect(destination, code=303)
 
 
 @app.get("/aa")
 def split_bill():
-    polls = database().execute(
-        f"SELECT p.id, p.title, {POLL_STATUS} FROM polls AS p ORDER BY accepting_votes DESC, p.id DESC",
-        {"today": poll_today()},
-    ).fetchall()
+    polls = list_public_polls(database())
     poll_id = request.args.get("poll_id", type=int)
     poll = next((item for item in polls if item["id"] == poll_id), None)
     return render_template("split.html", polls=polls, poll=poll)
@@ -522,7 +545,7 @@ def admin():
         LEFT JOIN options AS o ON o.poll_id = p.id
         LEFT JOIN selections AS s ON s.option_id = o.id
         WHERE :admin_active OR p.creator_id = :voter_id
-        GROUP BY p.id ORDER BY accepting_votes DESC, p.id DESC
+        GROUP BY p.id ORDER BY {POLL_ACTIVITY_ORDER}
         """,
         {"today": poll_today(), "admin_active": admin_active, "voter_id": voter["id"] if voter else None},
     ).fetchall()
@@ -686,6 +709,7 @@ def create_poll():
             "INSERT INTO options (poll_id, label) VALUES (?, ?)",
             ((poll_id, label) for label in labels),
         )
+        mark_polls_active(db, (poll_id,))
     flash("投票已发布。")
     return redirect(url_for("admin") if source else url_for("index", poll_id=poll_id), code=303)
 
@@ -747,6 +771,8 @@ def change_deadline(poll_id):
         except ValueError:
             abort(400, "请输入有效的截止日期。")
         db.execute("UPDATE polls SET deadline = ? WHERE id = ?", (deadline, poll_id))
+        if poll["is_open"] and poll["deadline_passed"] and (deadline is None or deadline >= poll_today()):
+            mark_polls_active(db, (poll_id,))
     flash("截止日期已更新。")
     target = url_for("admin") if request.args.get("source") == "dashboard" else url_for("index", poll_id=poll_id)
     return redirect(target, code=303)
@@ -803,6 +829,8 @@ def manage_polls():
 def set_poll_status(db, polls, opening):
     target = [(opening, poll["id"]) for poll in polls if not poll["deadline_passed"] and poll["is_open"] != opening]
     db.executemany("UPDATE polls SET is_open = ? WHERE id = ?", target)
+    if opening:
+        mark_polls_active(db, (poll_id for _, poll_id in target))
     if target:
         message = "已开启 {count} 项投票。" if opening else "已关闭 {count} 项投票。"
         flash({"message": message, "values": {"count": len(target)}})

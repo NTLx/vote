@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS polls (
     mode TEXT NOT NULL CHECK (mode IN ('single', 'multiple')),
     is_open INTEGER NOT NULL DEFAULT 1 CHECK (is_open IN (0, 1)),
     creator_id TEXT REFERENCES voters(id),
-    deadline TEXT
+    deadline TEXT,
+    last_activity_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS poll_sequence (
