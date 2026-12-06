@@ -23,6 +23,10 @@
     </select>
 </label>
 {% endif %}
+{% if not poll %}
+    {% set deadline_value = form.deadline if form else none %}
+    {% include "deadline_field.html" %}
+{% endif %}
 {% if not poll or options | length < 20 %}
 <label>{{ t('新增选项' if poll else '选项') }}
     <span class="muted small field-help">{{ t('可选，每行一个，最多 20 个选项。' if poll else '每行一个选项，填写 2–20 个。') }}</span>

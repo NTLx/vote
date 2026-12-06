@@ -1,12 +1,28 @@
 {% extends "base.html" %}
-{% set heading = '编辑投票' if poll else '创建投票' %}
+{% set heading = ('编辑投票' if poll.accepting_votes else '调整截止日期') if poll else '创建投票' %}
 {% set page_title = heading %}
 {% block navigation %}<a class="button quiet" href="{{ url_for('index', poll_id=poll.id if poll else none) }}">{{ t('返回投票') }}</a>{% endblock %}
 {% block content %}
 <section class="card editor">
     <h1>{{ t(heading) }}</h1>
+    {% if not poll or poll.accepting_votes %}
     <form method="post" class="stack">
         {% include "poll_fields.html" %}
     </form>
+    {% endif %}
+    {% if poll %}
+        {% if not poll.accepting_votes %}
+        <p class="muted deadline-note">{{ t('已结束的投票只能调整截止日期。') }}</p>
+        {% endif %}
+        {% if not poll.is_open %}
+        <p class="muted deadline-note">{{ t('此投票由管理员手动结束。修改截止日期后，仍需管理员重新开放。') }}</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('change_deadline', poll_id=poll.id) }}" class="stack deadline-form">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            {% set deadline_value = poll.deadline %}
+            {% include "deadline_field.html" %}
+            <button class="button secondary-button" type="submit">{{ t('保存截止日期') }}</button>
+        </form>
+    {% endif %}
 </section>
 {% endblock %}

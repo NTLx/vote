@@ -14,12 +14,15 @@
         <article class="card ballot">
             <header class="ballot-heading">
                 <div class="metadata">
-                    <span class="pill {{ 'open' if poll.is_open else '' }}">{{ t('投票中' if poll.is_open else '已结束') }}</span>
+                    <span class="pill {{ 'open' if poll.accepting_votes else '' }}">{{ t('投票中' if poll.accepting_votes else ('已截止' if poll.deadline_passed else '已结束')) }}</span>
                     <span>{{ t('单选' if poll.mode == 'single' else '多选') }}</span>
+                    {% if poll.deadline %}
+                    <time datetime="{{ poll.deadline }}">{{ t('截止日期：{date}（北京时间）', date=poll.deadline) }}</time>
+                    {% endif %}
                 </div>
                 <h1>{{ poll.title }}</h1>
                 {% if poll.description %}<p class="description">{{ poll.description }}</p>{% endif %}
-                {% if can_edit %}<a class="button secondary-button edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票') }}</a>{% endif %}
+                {% if can_edit %}<a class="button secondary-button edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票' if poll.accepting_votes else '调整截止日期') }}</a>{% endif %}
             </header>
 
             <form method="post" action="{{ url_for('vote', poll_id=poll.id) }}">
@@ -33,7 +36,7 @@
                     {% for option in options %}
                         <div class="option">
                             <label class="option-label">
-                                {% if poll.is_open %}
+                                {% if poll.accepting_votes %}
                                 <input name="option" value="{{ option.id }}" type="{{ 'radio' if poll.mode == 'single' else 'checkbox' }}"
                                     {{ 'checked' if option.selected else '' }} {{ 'disabled' if not can_vote else '' }}>
                                 {% endif %}
@@ -51,14 +54,14 @@
                     {% endfor %}
                     </div>
                 </fieldset>
-                {% if poll.is_open and can_vote %}
+                {% if poll.accepting_votes and can_vote %}
                 <div class="form-actions">
                     <button class="button primary-button" type="submit">{{ t('保存投票') }}</button>
                     {% if options | selectattr('selected') | list %}
                     <button class="button quiet" type="submit" name="action" value="withdraw">{{ t('撤回投票') }}</button>
                     {% endif %}
                 </div>
-                {% elif poll.is_open %}
+                {% elif poll.accepting_votes %}
                 <div class="form-actions">
                     {% if admin_active %}
                     <a class="button primary-button" href="{{ url_for('admin_nickname', poll_id=poll_id) }}">{{ t('设置管理员昵称') }}</a>
@@ -119,7 +122,7 @@
                 <li>
                     <a href="{{ url_for('index', poll_id=item.id) }}" {% if item.id == poll.id %}aria-current="page"{% endif %}>
                         <span>{{ item.title }}</span>
-                        <small>{{ t('投票中' if item.is_open else '已结束') }}</small>
+                        <small>{{ t('投票中' if item.accepting_votes else ('已截止' if item.deadline_passed else '已结束')) }}</small>
                     </a>
                 </li>
                 {% endfor %}

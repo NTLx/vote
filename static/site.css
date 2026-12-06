@@ -278,3 +278,7 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .split-results + .stack .button { justify-self: start; }
 #split-scope > p { margin-top: 8px; }
 #calculate-split:disabled { opacity: .55; cursor: default; }
+
+.deadline-note { margin-top: 12px; }
+.deadline-form { border-top: 1px solid var(--line); padding-top: 16px; }
+.deadline-form .button { justify-self: start; }

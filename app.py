@@ -5,8 +5,9 @@ import sqlite3
 import time
 import unicodedata
 from contextlib import closing
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -25,6 +26,11 @@ app.config.update(
 ADMIN_USERNAME = os.environ["ADMIN_USERNAME"]
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 DATABASE = Path(os.environ.get("VOTE_DATABASE", "/data/vote.sqlite3"))
+POLL_TIMEZONE = ZoneInfo("Asia/Shanghai")
+POLL_STATUS = """
+    COALESCE(p.deadline < :today, 0) AS deadline_passed,
+    p.is_open AND (p.deadline IS NULL OR p.deadline >= :today) AS accepting_votes
+"""
 
 if not ADMIN_USERNAME or not ADMIN_PASSWORD or not app.secret_key:
     raise RuntimeError("ADMIN_USERNAME, ADMIN_PASSWORD and SECRET_KEY must be set")
@@ -50,6 +56,8 @@ with closing(connect()) as initial_db:
         poll_columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(polls)")}
         if "creator_id" not in poll_columns:
             initial_db.execute("ALTER TABLE polls ADD COLUMN creator_id TEXT REFERENCES voters(id)")
+        if "deadline" not in poll_columns:
+            initial_db.execute("ALTER TABLE polls ADD COLUMN deadline TEXT")
 
 
 def database():
@@ -161,12 +169,31 @@ def health():
     return "ok\n"
 
 
+def poll_today():
+    return datetime.now(POLL_TIMEZONE).date().isoformat()
+
+
+def poll_with_status(db, poll_id):
+    if poll_id > 2**63 - 1:
+        abort(404)
+    poll = db.execute(
+        f"SELECT p.*, {POLL_STATUS} FROM polls AS p WHERE p.id = :poll_id",
+        {"today": poll_today(), "poll_id": poll_id},
+    ).fetchone()
+    if not poll:
+        abort(404)
+    return poll
+
+
 @app.get("/")
 @app.get("/polls/<int:poll_id>")
 def index(poll_id=None):
     db = database()
     voter = current_voter()
-    polls = db.execute("SELECT * FROM polls ORDER BY is_open DESC, id DESC").fetchall()
+    polls = db.execute(
+        f"SELECT p.*, {POLL_STATUS} FROM polls AS p ORDER BY accepting_votes DESC, p.id DESC",
+        {"today": poll_today()},
+    ).fetchall()
     poll = next((item for item in polls if item["id"] == poll_id), None)
     if poll_id is None and polls:
         poll = polls[0]
@@ -366,10 +393,8 @@ def vote(poll_id):
             flash(message, "error")
             return redirect(destination, code=303)
 
-        poll = db.execute("SELECT * FROM polls WHERE id = ?", (poll_id,)).fetchone()
-        if not poll:
-            abort(404)
-        if not poll["is_open"]:
+        poll = poll_with_status(db, poll_id)
+        if not poll["accepting_votes"]:
             flash("这项投票已结束。", "error")
             return redirect(destination, code=303)
         allowed = {
@@ -403,7 +428,10 @@ def vote(poll_id):
 
 @app.get("/aa")
 def split_bill():
-    polls = database().execute("SELECT id, title FROM polls ORDER BY is_open DESC, id DESC").fetchall()
+    polls = database().execute(
+        f"SELECT p.id, p.title, {POLL_STATUS} FROM polls AS p ORDER BY accepting_votes DESC, p.id DESC",
+        {"today": poll_today()},
+    ).fetchall()
     poll_id = request.args.get("poll_id", type=int)
     poll = next((item for item in polls if item["id"] == poll_id), None)
     return render_template("split.html", polls=polls, poll=poll)
@@ -441,13 +469,14 @@ def admin():
     if not is_admin():
         return render_template("login.html")
     polls = database().execute(
-        """
-        SELECT p.*, COUNT(DISTINCT s.voter_id) AS participants
+        f"""
+        SELECT p.*, {POLL_STATUS}, COUNT(DISTINCT s.voter_id) AS participants
         FROM polls AS p
         LEFT JOIN options AS o ON o.poll_id = p.id
         LEFT JOIN selections AS s ON s.option_id = o.id
-        GROUP BY p.id ORDER BY p.is_open DESC, p.id DESC
-        """
+        GROUP BY p.id ORDER BY accepting_votes DESC, p.id DESC
+        """,
+        {"today": poll_today()},
     ).fetchall()
     return render_template("admin.html", polls=polls, admin_profile=admin_voter())
 
@@ -538,7 +567,16 @@ def poll_form():
         "description": request.form.get("description", "").strip(),
         "mode": request.form.get("mode", ""),
         "options": request.form.get("options", ""),
+        "deadline": request.form.get("deadline", ""),
     }
+
+
+def parse_deadline(value):
+    if value == "":
+        return None
+    if value is None or len(value) != 10 or date.fromisoformat(value).isoformat() != value:
+        raise ValueError("Invalid deadline")
+    return value
 
 
 def option_lines(text):
@@ -570,6 +608,10 @@ def create_poll():
     error = poll_form_error(form, labels)
     if form["mode"] not in ("single", "multiple"):
         error = "请选择单选或多选。"
+    try:
+        deadline = parse_deadline(form["deadline"])
+    except ValueError:
+        error = "请输入有效的截止日期。"
     if error:
         flash(error, "error")
         return render_template("poll_editor.html", form=form, poll=None), 422
@@ -581,8 +623,8 @@ def create_poll():
             abort(403, "请先登录后创建投票。")
         creator_id = voter["id"] if voter and voter["registered"] else None
         poll_id = db.execute(
-            "INSERT INTO polls (title, description, mode, creator_id) VALUES (?, ?, ?, ?)",
-            (form["title"], form["description"], form["mode"], creator_id),
+            "INSERT INTO polls (title, description, mode, creator_id, deadline) VALUES (?, ?, ?, ?, ?)",
+            (form["title"], form["description"], form["mode"], creator_id, deadline),
         ).lastrowid
         db.executemany(
             "INSERT INTO options (poll_id, label) VALUES (?, ?)",
@@ -598,11 +640,13 @@ def edit_poll(poll_id):
     with db:
         if request.method == "POST":
             db.execute("BEGIN IMMEDIATE")
-        poll = db.execute("SELECT * FROM polls WHERE id = ?", (poll_id,)).fetchone()
-        if not poll:
-            abort(404)
+        poll = poll_with_status(db, poll_id)
         if not can_edit_poll(poll, current_voter()):
             abort(403, "只有投票创建人或管理员可以编辑此投票。")
+        if not poll["accepting_votes"]:
+            if request.method == "POST":
+                abort(403, "已结束的投票只能调整截止日期。")
+            return render_template("poll_editor.html", poll=poll)
         options = db.execute("SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll_id,)).fetchall()
         if request.method == "GET":
             return render_template("poll_editor.html", poll=poll, form=poll, options=options)
@@ -633,6 +677,23 @@ def edit_poll(poll_id):
     return redirect(url_for("index", poll_id=poll_id), code=303)
 
 
+@app.post("/polls/<int:poll_id>/deadline")
+def change_deadline(poll_id):
+    db = database()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        poll = poll_with_status(db, poll_id)
+        if not can_edit_poll(poll, current_voter()):
+            abort(403, "只有投票创建人或管理员可以编辑此投票。")
+        try:
+            deadline = parse_deadline(request.form.get("deadline"))
+        except ValueError:
+            abort(400, "请输入有效的截止日期。")
+        db.execute("UPDATE polls SET deadline = ? WHERE id = ?", (deadline, poll_id))
+    flash("截止日期已更新。")
+    return redirect(url_for("index", poll_id=poll_id), code=303)
+
+
 @app.post("/admin/polls/<int:poll_id>/status")
 def change_status(poll_id):
     if not is_admin():
@@ -642,9 +703,12 @@ def change_status(poll_id):
         abort(400, "投票状态无效。")
     db = database()
     with db:
-        result = db.execute("UPDATE polls SET is_open = ? WHERE id = ?", (status == "open", poll_id))
-        if not result.rowcount:
-            abort(404)
+        db.execute("BEGIN IMMEDIATE")
+        poll = poll_with_status(db, poll_id)
+        if poll["deadline_passed"]:
+            flash("请先调整截止日期。", "error")
+            return redirect(url_for("admin"), code=303)
+        db.execute("UPDATE polls SET is_open = ? WHERE id = ?", (status == "open", poll_id))
     flash("投票已重新开放。" if status == "open" else "投票已结束。")
     return redirect(url_for("admin"), code=303)
 
