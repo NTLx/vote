@@ -3,7 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f6f0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f0">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121813">
     <title>{% block title %}一起投票{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
 </head>
@@ -14,7 +16,13 @@
                 <span class="brand-mark" aria-hidden="true">✓</span>
                 <span>一起投票</span>
             </a>
-            <nav aria-label="主导航">
+            <nav class="header-nav" aria-label="主导航">
+                <a class="button quiet icon-button" href="https://github.com/NTLx/vote" aria-label="GitHub 项目主页" title="GitHub 项目主页">
+                    <picture>
+                        <source media="(prefers-color-scheme: dark)" srcset="{{ url_for('static', filename='github-mark-white.png') }}">
+                        <img src="{{ url_for('static', filename='github-mark-black.png') }}" alt="" width="20" height="20">
+                    </picture>
+                </a>
                 {% block navigation %}
                 <a class="button quiet" href="{{ url_for('admin') }}">管理入口</a>
                 {% endblock %}
