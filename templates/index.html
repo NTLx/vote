@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block title %}{{ poll.title ~ ' · ' if poll else '' }}一起投票{% endblock %}
 {% block content %}
+{% set can_vote = voter and voter.registered %}
+{% set poll_id = poll.id if poll else none %}
+{% set account_action = 'set-password' if voter else 'login' %}
 <div class="layout">
     <div class="primary">
         {% if poll %}
@@ -27,7 +30,7 @@
                             <label class="option-label">
                                 {% if poll.is_open %}
                                 <input name="option" value="{{ option.id }}" type="{{ 'radio' if poll.mode == 'single' else 'checkbox' }}"
-                                    {{ 'checked' if option.selected else '' }} {{ 'disabled' if not voter else '' }}>
+                                    {{ 'checked' if option.selected else '' }} {{ 'disabled' if not can_vote else '' }}>
                                 {% endif %}
                                 <span class="option-title">{{ option.label }}</span>
                                 <span class="option-count">{{ option.names | length }} 票</span>
@@ -43,7 +46,7 @@
                     {% endfor %}
                     </div>
                 </fieldset>
-                {% if poll.is_open and voter %}
+                {% if poll.is_open and can_vote %}
                 <div class="form-actions">
                     <button class="button primary-button" type="submit">保存投票</button>
                     {% if options | selectattr('selected') | list %}
@@ -51,7 +54,9 @@
                     {% endif %}
                 </div>
                 {% elif poll.is_open %}
-                <div class="form-actions"><a class="button primary-button" href="#nickname">填写昵称后投票</a></div>
+                <div class="form-actions">
+                    <a class="button primary-button" href="{{ url_for('voter_account', action=account_action, poll_id=poll_id) }}">{{ '设置密码后投票' if voter else '登录后投票' }}</a>
+                </div>
                 {% endif %}
             </form>
         </article>
@@ -71,15 +76,23 @@
                 <span class="avatar" aria-hidden="true">{{ voter.nickname[0] }}</span>
                 <strong>{{ voter.nickname }}</strong>
             </div>
-            {% else %}
-            <form method="post" action="{{ url_for('save_nickname') }}" class="stack">
+            {% if can_vote %}
+            <form method="post" action="{{ url_for('voter_logout') }}" class="form-actions">
                 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
                 {% if poll %}<input type="hidden" name="poll_id" value="{{ poll.id }}">{% endif %}
-                <label class="sr-only" for="nickname-input">昵称</label>
-                <input id="nickname-input" name="nickname" placeholder="输入昵称" maxlength="32" autocomplete="nickname" required>
-                <button class="button secondary-button" type="submit">保存昵称</button>
+                <button class="button quiet" type="submit">退出登录</button>
             </form>
-            <p class="muted small">只需填写一次。投票后，昵称会公开显示在所选选项下。</p>
+            {% else %}
+            <p class="muted small">为旧昵称设置密码后，可在其他设备上登录并修改原有选票。</p>
+            <div class="form-actions">
+                <a class="button secondary-button" href="{{ url_for('voter_account', action='set-password', poll_id=poll_id) }}">设置密码</a>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="form-actions">
+                <a class="button secondary-button" href="{{ url_for('voter_account', action='login', poll_id=poll_id) }}">登录</a>
+                <a class="button quiet" href="{{ url_for('voter_account', action='register', poll_id=poll_id) }}">注册</a>
+            </div>
             {% endif %}
         </section>
         {% if polls %}

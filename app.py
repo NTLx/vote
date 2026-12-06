@@ -9,6 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.config.update(
@@ -37,6 +38,11 @@ def connect():
 with closing(connect()) as initial_db:
     initial_db.execute("PRAGMA journal_mode = WAL")
     initial_db.executescript(Path(__file__).with_name("schema.sql").read_text())
+    with initial_db:
+        initial_db.execute("BEGIN IMMEDIATE")
+        columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(voters)")}
+        if "password_hash" not in columns:
+            initial_db.execute("ALTER TABLE voters ADD COLUMN password_hash TEXT")
 
 
 def database():
@@ -67,9 +73,17 @@ def is_admin():
 
 
 def current_voter():
-    return database().execute(
-        "SELECT id, nickname FROM voters WHERE id = ?", (session.get("voter_id"),)
+    voter_id = session.get("voter_id")
+    if not voter_id:
+        return None
+    voter = database().execute(
+        "SELECT id, nickname, password_hash IS NOT NULL AS registered FROM voters WHERE id = ?",
+        (voter_id,),
     ).fetchone()
+    # Old cookies identify an unclaimed nickname, but cannot sign in once a password is set.
+    if voter and voter["registered"] and not session.get("voter_authenticated"):
+        return None
+    return voter
 
 
 @app.before_request
@@ -159,42 +173,100 @@ def index(poll_id=None):
     )
 
 
-@app.post("/nickname")
-def save_nickname():
-    poll_id = request.form.get("poll_id", type=int)
-    destination = url_for("index", poll_id=poll_id) if poll_id else url_for("index")
-    if current_voter():
+@app.route("/account/<action>", methods=["GET", "POST"])
+def voter_account(action):
+    if action not in ("login", "register", "set-password"):
+        abort(404)
+
+    poll_id = request.args.get("poll_id", type=int)
+    destination = url_for("index", poll_id=poll_id) if poll_id is not None else url_for("index")
+    voter = current_voter()
+    if action == "set-password":
+        if not voter or voter["registered"]:
+            return redirect(destination, code=303)
+    elif voter:
         return redirect(destination, code=303)
 
     nickname = request.form.get("nickname", "").strip()
-    key = unicodedata.normalize("NFKC", nickname).casefold()
-    if not nickname or len(nickname) > 32 or any(not char.isprintable() for char in nickname):
-        flash("请输入 1–32 个可显示字符作为昵称。", "error")
-        return redirect(destination, code=303)
-
-    voter_id = secrets.token_urlsafe(24)
-    db = database()
-    with db:
-        result = db.execute(
-            "INSERT INTO voters VALUES (?, ?, ?) ON CONFLICT(nickname_key) DO NOTHING",
-            (voter_id, nickname, key),
+    if request.method == "GET":
+        return render_template(
+            "account.html", action=action, voter=voter, poll_id=poll_id,
+            destination=destination, nickname=nickname,
         )
-    if not result.rowcount:
-        flash("这个昵称已被使用，请换一个。", "error")
-        return redirect(destination, code=303)
 
+    password = request.form.get("password", "")
+    key = unicodedata.normalize("NFKC", nickname).casefold()
+    db = database()
+    if action == "login":
+        account = db.execute(
+            "SELECT id, password_hash FROM voters WHERE nickname_key = ?", (key,)
+        ).fetchone()
+        if account and account["password_hash"] and 8 <= len(password) <= 128 and check_password_hash(
+            account["password_hash"], password
+        ):
+            return sign_in_voter(account["id"], destination)
+        flash("昵称或密码不正确。", "error")
+    elif not 8 <= len(password) <= 128:
+        flash("密码需要填写 8–128 个字符。", "error")
+    elif action == "set-password":
+        password_hash = generate_password_hash(password)
+        with db:
+            result = db.execute(
+                "UPDATE voters SET password_hash = ? WHERE id = ? AND password_hash IS NULL",
+                (password_hash, voter["id"]),
+            )
+        if result.rowcount:
+            return sign_in_voter(voter["id"], destination)
+        flash("此昵称已设置密码，请登录。", "error")
+        return redirect(url_for("voter_account", action="login", poll_id=poll_id), code=303)
+    elif not nickname or len(nickname) > 32 or any(not char.isprintable() for char in nickname):
+        flash("请输入 1–32 个可显示字符作为昵称。", "error")
+    else:
+        voter_id = secrets.token_urlsafe(24)
+        password_hash = generate_password_hash(password)
+        with db:
+            result = db.execute(
+                """
+                INSERT INTO voters (id, nickname, nickname_key, password_hash) VALUES (?, ?, ?, ?)
+                ON CONFLICT(nickname_key) DO NOTHING
+                """,
+                (voter_id, nickname, key, password_hash),
+            )
+        if result.rowcount:
+            return sign_in_voter(voter_id, destination)
+        flash("此昵称已被使用。已有账户请登录，旧昵称请在原浏览器设置密码。", "error")
+
+    return render_template(
+        "account.html", action=action, voter=voter, poll_id=poll_id,
+        destination=destination, nickname=nickname,
+    ), 422
+
+
+def sign_in_voter(voter_id, destination):
     session.permanent = True
     session["voter_id"] = voter_id
-    flash("昵称已保存。")
+    session["voter_authenticated"] = True
+    session["csrf"] = secrets.token_urlsafe(32)
     return redirect(destination, code=303)
+
+
+@app.post("/account/logout")
+def voter_logout():
+    voter = current_voter()
+    if voter and voter["registered"]:
+        session.pop("voter_id", None)
+        session.pop("voter_authenticated", None)
+        session["csrf"] = secrets.token_urlsafe(32)
+    poll_id = request.form.get("poll_id", type=int)
+    return redirect(url_for("index", poll_id=poll_id), code=303)
 
 
 @app.post("/polls/<int:poll_id>/vote")
 def vote(poll_id):
     destination = url_for("index", poll_id=poll_id)
     voter = current_voter()
-    if not voter:
-        flash("请先填写昵称。", "error")
+    if not voter or not voter["registered"]:
+        flash("请先登录。" if not voter else "请先为旧昵称设置密码。", "error")
         return redirect(destination, code=303)
 
     try:
