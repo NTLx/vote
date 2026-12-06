@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}请求失败 · 一起投票{% endblock %}
+{% set page_title = '请求失败' %}
 {% block content %}
 <section class="card empty">
-    <h1>{{ message }}</h1>
-    <a class="button primary-button" href="{{ url_for('index') }}">返回投票</a>
+    <h1>{{ t(message) }}</h1>
+    <a class="button primary-button" href="{{ url_for('index') }}">{{ t('返回投票') }}</a>
 </section>
 {% endblock %}

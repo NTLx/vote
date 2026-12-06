@@ -1,36 +1,36 @@
 {% extends "base.html" %}
 {% set heading = {'login': '登录', 'register': '注册', 'set-password': '为旧昵称设置密码'}[action] %}
-{% block title %}{{ heading }} · 一起投票{% endblock %}
-{% block navigation %}<a class="button quiet" href="{{ destination }}">返回投票</a>{% endblock %}
+{% set page_title = heading %}
+{% block navigation %}<a class="button quiet" href="{{ destination }}">{{ t('返回投票') }}</a>{% endblock %}
 {% block content %}
 <section class="card login">
-    <h1>{{ heading }}</h1>
+    <h1>{{ t(heading) }}</h1>
     {% if action == 'set-password' %}
-    <p class="muted">{{ voter.nickname }}，设置密码后可在其他设备上登录，原有选票会保留。</p>
+    <p class="muted">{{ t('{nickname}，设置密码后可在其他设备上登录，原有选票会保留。', nickname=voter.nickname) }}</p>
     {% elif action == 'register' %}
-    <p class="muted">昵称用于登录，也会公开显示在你投票的选项下。</p>
+    <p class="muted">{{ t('昵称用于登录，也会公开显示在你投票的选项下。') }}</p>
     {% endif %}
     <form class="stack" method="post" action="{{ url_for('voter_account', action=action, poll_id=poll_id) }}">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         {% if action == 'set-password' %}
         <input type="hidden" name="nickname" value="{{ voter.nickname }}" autocomplete="username">
         {% else %}
-        <label>昵称
+        <label>{{ t('昵称') }}
             <input name="nickname" autocomplete="username" maxlength="32" value="{{ nickname }}" required>
         </label>
         {% endif %}
-        <label>密码
-            {% if action != 'login' %}<span class="muted small field-help">8–128 个字符</span>{% endif %}
+        <label>{{ t('密码') }}
+            {% if action != 'login' %}<span class="muted small field-help">{{ t('8–128 个字符') }}</span>{% endif %}
             <input name="password" type="password" maxlength="128"
                    autocomplete="{{ 'current-password' if action == 'login' else 'new-password' }}"
                    {% if action != 'login' %}minlength="8"{% endif %} required>
         </label>
-        <button class="button primary-button" type="submit">{{ '保存密码' if action == 'set-password' else heading }}</button>
+        <button class="button primary-button" type="submit">{{ t('保存密码' if action == 'set-password' else heading) }}</button>
     </form>
     {% if action == 'login' %}
-    <div class="form-actions"><a href="{{ url_for('voter_account', action='register', poll_id=poll_id) }}">注册账户</a></div>
+    <div class="form-actions"><a href="{{ url_for('voter_account', action='register', poll_id=poll_id) }}">{{ t('注册账户') }}</a></div>
     {% elif action == 'register' %}
-    <div class="form-actions"><a href="{{ url_for('voter_account', action='login', poll_id=poll_id) }}">已有账户，去登录</a></div>
+    <div class="form-actions"><a href="{{ url_for('voter_account', action='login', poll_id=poll_id) }}">{{ t('已有账户，去登录') }}</a></div>
     {% endif %}
 </section>
 {% endblock %}

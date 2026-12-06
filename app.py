@@ -12,6 +12,8 @@ from pathlib import Path
 from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from i18n import ENGLISH, template_language
+
 app = Flask(__name__)
 app.config.update(
     SECRET_KEY=os.environ["SECRET_KEY"],
@@ -107,10 +109,8 @@ def response_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; "
-        "base-uri 'none'; frame-ancestors 'none'"
+        "base-uri 'none'; frame-ancestors 'none'; script-src 'self'"
     )
-    if request.endpoint in ("admin_reset_password", "split_bill"):
-        response.headers["Content-Security-Policy"] += "; script-src 'self'"
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -118,21 +118,28 @@ def response_headers(response):
 
 @app.context_processor
 def template_helpers():
-    return {"csrf_token": csrf_token}
+    return {**template_language(), "csrf_token": csrf_token}
 
 
 @app.errorhandler(400)
 @app.errorhandler(403)
 @app.errorhandler(404)
+@app.errorhandler(405)
 @app.errorhandler(413)
+@app.errorhandler(500)
 def error_page(error):
     descriptions = {
-        400: error.description,
-        403: error.description,
+        400: "请求无效，请检查输入后重试。",
+        403: "你没有权限执行此操作。",
         404: "这个页面或投票不存在。",
+        405: "此页面不支持该操作。",
         413: "提交内容太长，请缩短后重试。",
+        500: "服务器暂时无法处理请求，请稍后重试。",
     }
-    return render_template("error.html", message=descriptions[error.code]), error.code
+    message = error.description if error.description in ENGLISH else descriptions[error.code]
+    response = error.get_response()
+    response.set_data(render_template("error.html", message=message))
+    return response
 
 
 @app.get("/healthz")

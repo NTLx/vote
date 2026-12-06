@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="{{ lang }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f0">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121813">
-    <title>{% block title %}一起投票{% endblock %}</title>
+    {{ site_title(page_title | default(none), custom_title | default(none)) }}
+    <script src="{{ url_for('static', filename='language.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
 </head>
 <body>
@@ -14,24 +15,28 @@
         <div class="shell header-inner">
             <a href="{{ url_for('index') }}" class="brand">
                 <span class="brand-mark" aria-hidden="true">✓</span>
-                <span>一起投票</span>
+                {{ t('一起投票') }}
             </a>
-            <nav class="header-nav" aria-label="主导航">
-                <a class="button quiet icon-button" href="https://github.com/NTLx/vote" aria-label="GitHub 项目主页" title="GitHub 项目主页">
-                    <picture>
-                        <source media="(prefers-color-scheme: dark)" srcset="{{ url_for('static', filename='github-mark-white.png') }}">
-                        <img src="{{ url_for('static', filename='github-mark-black.png') }}" alt="" width="20" height="20">
-                    </picture>
-                </a>
+            <nav class="header-nav" {{ lattr('aria-label', '主导航') }}>
+                <div class="header-tools">
+                    <a class="button quiet icon-button" href="https://github.com/NTLx/vote" {{ lattr('aria-label', 'GitHub 项目主页') }} {{ lattr('title', 'GitHub 项目主页') }}>
+                        <picture>
+                            <source media="(prefers-color-scheme: dark)" srcset="{{ url_for('static', filename='github-mark-white.png') }}">
+                            <img src="{{ url_for('static', filename='github-mark-black.png') }}" alt="" width="20" height="20">
+                        </picture>
+                    </a>
+                    <button class="button quiet language-toggle" id="language-toggle" type="button"
+                            {{ lattr('aria-label', '切换到英文') }} {{ lattr('title', '切换到英文') }}>{{ t('EN') }}</button>
+                </div>
                 {% block navigation %}
-                <a class="button quiet" href="{{ url_for('admin') }}">管理入口</a>
+                <a class="button quiet" href="{{ url_for('admin') }}">{{ t('管理入口') }}</a>
                 {% endblock %}
             </nav>
         </div>
     </header>
     <main class="shell">
         {% for category, message in get_flashed_messages(with_categories=true) %}
-        <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+        <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ t(message) }}</p>
         {% endfor %}
         {% block content %}{% endblock %}
     </main>

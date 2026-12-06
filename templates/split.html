@@ -1,43 +1,43 @@
 {% extends "base.html" %}
-{% block title %}AA 计算器 · 一起投票{% endblock %}
-{% block navigation %}<a class="button quiet" href="{{ url_for('index', poll_id=poll.id if poll else none) }}">返回投票</a>{% endblock %}
+{% set page_title = 'AA 计算器' %}
+{% block navigation %}<a class="button quiet" href="{{ url_for('index', poll_id=poll.id if poll else none) }}">{{ t('返回投票') }}</a>{% endblock %}
 {% block content %}
-<div class="page-heading"><h1>AA 计算器</h1></div>
-{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<div class="page-heading"><h1>{{ t('AA 计算器') }}</h1></div>
+{% if error %}<p class="notice error" role="alert">{{ t(error) }}</p>{% endif %}
 <div class="layout">
     <section class="card">
-        <h2>均摊设置</h2>
+        <h2>{{ t('均摊设置') }}</h2>
         {% if polls %}
         <form method="post" action="{{ url_for('split_bill') }}" class="stack" id="split-form">
             <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-            <label>总金额
+            <label>{{ t('总金额') }}
                 <input name="total" inputmode="numeric" maxlength="18" pattern="[0-9]+" value="{{ total }}"
-                       placeholder="输入整数" required>
+                       {{ lattr('placeholder', '输入整数') }} required>
             </label>
-            <label>选择投票
+            <label>{{ t('选择投票') }}
                 <select name="poll_id" required>
-                    <option value="">请选择投票</option>
+                    <option value="" {{ lattr('text', '请选择投票') }}>{{ tr('请选择投票') }}</option>
                     {% for item in polls %}
                     <option value="{{ item.id }}"{% if poll and poll.id == item.id %} selected{% endif %}>{{ item.title }}</option>
                     {% endfor %}
                 </select>
             </label>
             {% if poll %}
-            <label>均摊范围
+            <label>{{ t('均摊范围') }}
                 <select name="option_id">
-                    <option value="">整场投票的所有参与者</option>
+                    <option value="" {{ lattr('text', '整场投票的所有参与者') }}>{{ tr('整场投票的所有参与者') }}</option>
                     {% for item in options %}
                     <option value="{{ item.id }}"{% if option and option.id == item.id %} selected{% endif %}>{{ item.label }}</option>
                     {% endfor %}
                 </select>
             </label>
-            <p class="muted small">{{ participants | length }} 人参与均摊</p>
+            <p class="muted small">{{ t('{count} 人参与均摊', count=participants | length) }}</p>
             {% endif %}
             {% if participants %}
             <details class="split-weights"{% if default_weight or weights.values() | select | list %} open{% endif %}>
-                <summary>设置权重 <span class="muted small">可选</span></summary>
-                <p class="muted small">例如，可填写每人参加活动的小时数或天数。留空默认权重为 1，可单独覆盖某个人的权重，支持两位小数。</p>
-                <label>默认权重
+                <summary>{{ t('设置权重') }} <span class="muted small">{{ t('可选') }}</span></summary>
+                <p class="muted small">{{ t('例如，可填写每人参加活动的小时数或天数。留空默认权重为 1，可单独覆盖某个人的权重，支持两位小数。') }}</p>
+                <label>{{ t('默认权重') }}
                     <input name="default_weight" inputmode="decimal" maxlength="15" pattern="[0-9]+([.][0-9]{1,2})?"
                            value="{{ default_weight }}" placeholder="1">
                 </label>
@@ -45,24 +45,24 @@
                     {% for person in participants %}
                     <label class="split-row">{{ person.nickname }}
                         <input name="weight_{{ person.id }}" inputmode="decimal" maxlength="15" pattern="[0-9]+([.][0-9]{1,2})?"
-                               value="{{ weights[person.id] }}" placeholder="沿用默认权重">
+                               value="{{ weights[person.id] }}" {{ lattr('placeholder', '沿用默认权重') }}>
                     </label>
                     {% endfor %}
                 </div>
             </details>
-            <button class="button primary-button" type="submit" name="action" value="calculate">计算均摊</button>
+            <button class="button primary-button" type="submit" name="action" value="calculate">{{ t('计算均摊') }}</button>
             {% endif %}
-            <button class="button quiet" type="submit" name="action" value="scope" formnovalidate id="load-scope">载入参与者</button>
+            <button class="button quiet" type="submit" name="action" value="scope" formnovalidate id="load-scope">{{ t('载入参与者') }}</button>
         </form>
         <script src="{{ url_for('static', filename='split.js') }}" defer></script>
         {% else %}
-        <p class="muted">还没有可用于均摊的投票。</p>
+        <p class="muted">{{ t('还没有可用于均摊的投票。') }}</p>
         {% endif %}
     </section>
     <section class="card">
-        <h2>均摊结果</h2>
+        <h2>{{ t('均摊结果') }}</h2>
         {% if results %}
-        <p class="muted small">每人金额向上取整，取整后合计 {{ total_rounded }}。</p>
+        <p class="muted small">{{ t('每人金额向上取整，取整后合计 {amount}。', amount=total_rounded) }}</p>
         <ul class="split-rows split-results">
             {% for person, amount in results %}
             <li class="split-row"><span>{{ person.nickname }}</span><strong>{{ amount }}</strong></li>
@@ -73,15 +73,16 @@
         {%- endset %}
         <div class="stack">
             <button class="button secondary-button" type="button"
-                    data-copy-target="aa-copy-text" data-copy-success="结果已复制。">复制结果</button>
-            <textarea id="aa-copy-text" rows="4" aria-label="均摊结果文本" readonly hidden>{{ copy_text }}</textarea>
-            <p id="copy-status" class="muted small" role="status"></p>
+                    data-copy-target="aa-copy-text" {{ lattr('data-copy-success', '结果已复制。') }}>{{ t('复制结果') }}</button>
+            <textarea id="aa-copy-text" rows="4" {{ lattr('aria-label', '均摊结果文本') }} readonly hidden>{{ copy_text }}</textarea>
+            <p id="copy-status" class="muted small" role="status"
+               {{ lattr('data-copy-fallback', '内容已选中，请使用浏览器的复制功能。') }}></p>
         </div>
         <script src="{{ url_for('static', filename='copy-text.js') }}" defer></script>
         {% elif poll and not participants %}
-        <p class="muted">当前范围暂无参与者。</p>
+        <p class="muted">{{ t('当前范围暂无参与者。') }}</p>
         {% else %}
-        <p class="muted">填写金额并选择投票后即可计算。</p>
+        <p class="muted">{{ t('填写金额并选择投票后即可计算。') }}</p>
         {% endif %}
     </section>
 </div>

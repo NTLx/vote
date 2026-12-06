@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ poll.title ~ ' · ' if poll else '' }}一起投票{% endblock %}
+{% set custom_title = poll.title if poll else none %}
 {% block content %}
 {% set can_vote = voter and voter.registered %}
 {% set poll_id = poll.id if poll else none %}
 {% set account_action = 'set-password' if voter else 'login' %}
-<nav class="poll-tools heading-actions" aria-label="投票工具">
-    {% if can_create %}<a class="button primary-button" href="{{ url_for('create_poll') }}">创建投票</a>{% endif %}
-    <a class="button quiet" href="{{ url_for('split_bill', poll_id=poll_id) }}">AA 计算器</a>
+<nav class="poll-tools heading-actions" {{ lattr('aria-label', '投票工具') }}>
+    {% if can_create %}<a class="button primary-button" href="{{ url_for('create_poll') }}">{{ t('创建投票') }}</a>{% endif %}
+    <a class="button quiet" href="{{ url_for('split_bill', poll_id=poll_id) }}">{{ t('AA 计算器') }}</a>
 </nav>
 <div class="layout">
     <div class="primary">
@@ -14,11 +14,11 @@
         <article class="card ballot">
             <header class="ballot-heading">
                 <div class="metadata">
-                    <span class="pill {{ 'open' if poll.is_open else '' }}">{{ '投票中' if poll.is_open else '已结束' }}</span>
-                    <span>{{ '单选' if poll.mode == 'single' else '多选' }}</span>
+                    <span class="pill {{ 'open' if poll.is_open else '' }}">{{ t('投票中' if poll.is_open else '已结束') }}</span>
+                    <span>{{ t('单选' if poll.mode == 'single' else '多选') }}</span>
                 </div>
                 <h1>{{ poll.title }}</h1>
-                {% if can_edit %}<a class="edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">编辑投票</a>{% endif %}
+                {% if can_edit %}<a class="edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票') }}</a>{% endif %}
                 {% if poll.description %}<p class="description">{{ poll.description }}</p>{% endif %}
             </header>
 
@@ -26,8 +26,8 @@
                 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
                 <fieldset>
                     <legend>
-                        <span>投票选项</span>
-                        <small>{{ participants }} 人参与</small>
+                        <span>{{ t('投票选项') }}</span>
+                        <small>{{ t('{count} 人参与', count=participants) }}</small>
                     </legend>
                     <div class="options">
                     {% for option in options %}
@@ -38,10 +38,10 @@
                                     {{ 'checked' if option.selected else '' }} {{ 'disabled' if not can_vote else '' }}>
                                 {% endif %}
                                 <span class="option-title">{{ option.label }}</span>
-                                <span class="option-count">{{ option.names | length }} 票</span>
+                                <span class="option-count">{{ t('{count} 票', count=option.names | length) }}</span>
                             </label>
                             {% if option.names %}
-                            <ol class="names" aria-label="{{ option.label }}的投票昵称，按投票先后排列">
+                            <ol class="names" {{ lattr('aria-label', '{option}的投票昵称，按投票先后排列', option=option.label) }}>
                                 {% for name in option.names %}
                                 <li>{{ name }}</li>
                                 {% endfor %}
@@ -53,29 +53,29 @@
                 </fieldset>
                 {% if poll.is_open and can_vote %}
                 <div class="form-actions">
-                    <button class="button primary-button" type="submit">保存投票</button>
+                    <button class="button primary-button" type="submit">{{ t('保存投票') }}</button>
                     {% if options | selectattr('selected') | list %}
-                    <button class="button quiet" type="submit" name="action" value="withdraw">撤回投票</button>
+                    <button class="button quiet" type="submit" name="action" value="withdraw">{{ t('撤回投票') }}</button>
                     {% endif %}
                 </div>
                 {% elif poll.is_open %}
                 <div class="form-actions">
-                    <a class="button primary-button" href="{{ url_for('voter_account', action=account_action, poll_id=poll_id) }}">{{ '设置密码后投票' if voter else '登录后投票' }}</a>
+                    <a class="button primary-button" href="{{ url_for('voter_account', action=account_action, poll_id=poll_id) }}">{{ t('设置密码后投票' if voter else '登录后投票') }}</a>
                 </div>
                 {% endif %}
             </form>
         </article>
         {% else %}
         <section class="card empty">
-            <h1>暂无投票</h1>
-            <p class="muted">管理员发布投票后，会显示在这里。</p>
+            <h1>{{ t('暂无投票') }}</h1>
+            <p class="muted">{{ t('管理员发布投票后，会显示在这里。') }}</p>
         </section>
         {% endif %}
     </div>
 
-    <aside class="sidebar" aria-label="昵称和投票列表">
+    <aside class="sidebar" {{ lattr('aria-label', '昵称和投票列表') }}>
         <section class="card identity" id="nickname">
-            <h2>我的昵称</h2>
+            <h2>{{ t('我的昵称') }}</h2>
             {% if voter %}
             <div class="identity-name">
                 <span class="avatar" aria-hidden="true">{{ voter.nickname[0] }}</span>
@@ -83,35 +83,35 @@
             </div>
             {% if can_vote %}
             <div class="form-actions">
-                <a class="button secondary-button" href="{{ url_for('change_nickname', poll_id=poll_id) }}">更改昵称</a>
+                <a class="button secondary-button" href="{{ url_for('change_nickname', poll_id=poll_id) }}">{{ t('更改昵称') }}</a>
                 <form method="post" action="{{ url_for('voter_logout') }}">
                     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
                     {% if poll %}<input type="hidden" name="poll_id" value="{{ poll.id }}">{% endif %}
-                    <button class="button quiet" type="submit">退出登录</button>
+                    <button class="button quiet" type="submit">{{ t('退出登录') }}</button>
                 </form>
             </div>
             {% else %}
-            <p class="muted small">为旧昵称设置密码后，可在其他设备上登录并修改原有选票。</p>
+            <p class="muted small">{{ t('为旧昵称设置密码后，可在其他设备上登录并修改原有选票。') }}</p>
             <div class="form-actions">
-                <a class="button secondary-button" href="{{ url_for('voter_account', action='set-password', poll_id=poll_id) }}">设置密码</a>
+                <a class="button secondary-button" href="{{ url_for('voter_account', action='set-password', poll_id=poll_id) }}">{{ t('设置密码') }}</a>
             </div>
             {% endif %}
             {% else %}
             <div class="form-actions">
-                <a class="button secondary-button" href="{{ url_for('voter_account', action='login', poll_id=poll_id) }}">登录</a>
-                <a class="button quiet" href="{{ url_for('voter_account', action='register', poll_id=poll_id) }}">注册</a>
+                <a class="button secondary-button" href="{{ url_for('voter_account', action='login', poll_id=poll_id) }}">{{ t('登录') }}</a>
+                <a class="button quiet" href="{{ url_for('voter_account', action='register', poll_id=poll_id) }}">{{ t('注册') }}</a>
             </div>
             {% endif %}
         </section>
         {% if polls %}
         <nav class="card poll-list" aria-labelledby="poll-list-title">
-            <h2 id="poll-list-title">全部投票</h2>
+            <h2 id="poll-list-title">{{ t('全部投票') }}</h2>
             <ul>
                 {% for item in polls %}
                 <li>
                     <a href="{{ url_for('index', poll_id=item.id) }}" {% if item.id == poll.id %}aria-current="page"{% endif %}>
                         <span>{{ item.title }}</span>
-                        <small>{{ '投票中' if item.is_open else '已结束' }}</small>
+                        <small>{{ t('投票中' if item.is_open else '已结束') }}</small>
                     </a>
                 </li>
                 {% endfor %}

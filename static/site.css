@@ -65,7 +65,11 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); 
 .site-header { border-bottom: 1px solid var(--line); }
 .header-inner, .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .header-inner { min-height: 76px; }
-.header-nav { display: flex; align-items: center; gap: 8px; }
+.header-nav, .header-tools { display: flex; align-items: center; gap: 8px; }
+.header-nav { justify-content: flex-end; flex-wrap: wrap; }
+.header-tools { flex: none; }
+.language-toggle { min-width: 46px; padding-inline: 8px; }
+.header-nav .button { overflow-wrap: normal; }
 .header-nav .icon-button { width: 44px; padding: 0; flex: none; }
 .icon-button img { display: block; object-fit: contain; }
 .brand {
@@ -82,6 +86,7 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); 
     place-items: center;
     width: 34px;
     height: 34px;
+    flex: none;
     border-radius: 10px;
     color: var(--accent-ink);
     background: var(--accent);
@@ -235,8 +240,8 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .manage-item > a { font-weight: 650; }
 @media (max-width: 720px) {
     .shell { width: calc(100% - 32px); }
-    .header-inner { min-height: 65px; gap: 8px; }
-    .header-nav { gap: 6px; }
+    .header-inner { min-height: 65px; gap: 8px; padding-block: 8px; }
+    .header-nav, .header-tools { gap: 6px; }
     .header-nav .button:not(.icon-button) { padding-inline: 9px; font-size: .875rem; }
     main.shell { padding-block: 24px 40px; }
     .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }

@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}投票管理 · 一起投票{% endblock %}
+{% set page_title = '投票管理' %}
 {% block navigation %}
 <form method="post" action="{{ url_for('admin_logout') }}">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <button class="button quiet" type="submit">退出管理</button>
+    <button class="button quiet" type="submit">{{ t('退出管理') }}</button>
 </form>
 {% endblock %}
 {% block content %}
 <div class="page-heading">
-    <h1>投票管理</h1>
+    <h1>{{ t('投票管理') }}</h1>
     <div class="heading-actions">
-        <a class="button secondary-button" href="{{ url_for('admin_users') }}">用户管理</a>
-        <a class="button quiet" href="{{ url_for('index') }}">返回投票</a>
+        <a class="button secondary-button" href="{{ url_for('admin_users') }}">{{ t('用户管理') }}</a>
+        <a class="button quiet" href="{{ url_for('index') }}">{{ t('返回投票') }}</a>
     </div>
 </div>
 <div class="layout">
     <section class="card">
-        <h2>创建投票</h2>
+        <h2>{{ t('创建投票') }}</h2>
         <form method="post" action="{{ url_for('create_poll') }}" class="stack">
             {% set poll = none %}
             {% include "poll_fields.html" %}
@@ -24,22 +24,22 @@
     </section>
     {% if polls is not none %}
     <section class="card manage-polls">
-        <h2>已发布投票</h2>
+        <h2>{{ t('已发布投票') }}</h2>
         {% for poll in polls %}
         <div class="manage-item">
             <a href="{{ url_for('index', poll_id=poll.id) }}">{{ poll.title }}</a>
             <div class="metadata">
-                <span class="pill {{ 'open' if poll.is_open else '' }}">{{ '投票中' if poll.is_open else '已结束' }}</span>
-                <span>{{ poll.participants }} 人参与</span>
+                <span class="pill {{ 'open' if poll.is_open else '' }}">{{ t('投票中' if poll.is_open else '已结束') }}</span>
+                <span>{{ t('{count} 人参与', count=poll.participants) }}</span>
             </div>
             <form method="post" action="{{ url_for('change_status', poll_id=poll.id) }}">
                 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-                <a class="button quiet" href="{{ url_for('edit_poll', poll_id=poll.id) }}">编辑</a>
-                <button class="button quiet" type="submit" name="status" value="{{ 'closed' if poll.is_open else 'open' }}">{{ '结束投票' if poll.is_open else '重新开放' }}</button>
+                <a class="button quiet" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑') }}</a>
+                <button class="button quiet" type="submit" name="status" value="{{ 'closed' if poll.is_open else 'open' }}">{{ t('结束投票' if poll.is_open else '重新开放') }}</button>
             </form>
         </div>
         {% else %}
-        <p class="muted">发布后的投票可在这里结束或重新开放。</p>
+        <p class="muted">{{ t('发布后的投票可在这里结束或重新开放。') }}</p>
         {% endfor %}
     </section>
     {% endif %}
