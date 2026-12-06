@@ -33,13 +33,13 @@ docker compose up -d --build --wait
 
 ## GitHub 镜像
 
-推送到 `main` 后，GitHub Actions 会构建 Linux amd64 镜像并更新 `ghcr.io/ntlx/vote:latest`。镜像的 `org.opencontainers.image.revision` 标签记录构建使用的 Git 提交。
+推送到 `main` 后，GitHub Actions 会构建 `linux/amd64`（x86-64）和 `linux/arm64`（AArch64）镜像，并更新 `ghcr.io/ntlx/vote:latest`。Docker 会自动选择与主机匹配的架构。镜像的 `org.opencontainers.image.revision` 标签记录构建使用的 Git 提交。
 
 ```sh
 docker pull ghcr.io/ntlx/vote:latest
 ```
 
-如果 GHCR 包为私有，拉取前需要用有该包读取权限的 GitHub 凭据登录 `ghcr.io`。
+可用 `docker buildx imagetools inspect ghcr.io/ntlx/vote:latest` 查看镜像包含的架构。
 
 ## 创建投票与 AA 计算
 
