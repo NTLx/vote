@@ -2,7 +2,8 @@ CREATE TABLE IF NOT EXISTS voters (
     id TEXT PRIMARY KEY,
     nickname TEXT NOT NULL,
     nickname_key TEXT NOT NULL UNIQUE,
-    password_hash TEXT
+    password_hash TEXT,
+    auth_version INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS polls (

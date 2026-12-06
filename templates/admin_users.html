@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}用户管理 · 一起投票{% endblock %}
+{% block navigation %}<a class="button quiet" href="{{ url_for('admin') }}">返回投票管理</a>{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>用户管理</h1>
+    <span class="muted">{{ voters | length }} 位用户</span>
+</div>
+<section class="card" aria-label="用户列表">
+    {% for voter in voters %}
+    <div class="user-row">
+        <div>
+            <strong>{{ voter.nickname }}</strong>
+            {% if not voter.registered %}<span class="muted small field-help">尚未设置密码</span>{% endif %}
+        </div>
+        <a class="button quiet" href="{{ url_for('admin_reset_password', voter_id=voter.id) }}">重置密码</a>
+    </div>
+    {% else %}
+    <p class="muted">暂无用户。</p>
+    {% endfor %}
+</section>
+{% endblock %}

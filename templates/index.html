@@ -77,11 +77,14 @@
                 <strong>{{ voter.nickname }}</strong>
             </div>
             {% if can_vote %}
-            <form method="post" action="{{ url_for('voter_logout') }}" class="form-actions">
-                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-                {% if poll %}<input type="hidden" name="poll_id" value="{{ poll.id }}">{% endif %}
-                <button class="button quiet" type="submit">退出登录</button>
-            </form>
+            <div class="form-actions">
+                <a class="button secondary-button" href="{{ url_for('change_nickname', poll_id=poll_id) }}">更改昵称</a>
+                <form method="post" action="{{ url_for('voter_logout') }}">
+                    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                    {% if poll %}<input type="hidden" name="poll_id" value="{{ poll.id }}">{% endif %}
+                    <button class="button quiet" type="submit">退出登录</button>
+                </form>
+            </div>
             {% else %}
             <p class="muted small">为旧昵称设置密码后，可在其他设备上登录并修改原有选票。</p>
             <div class="form-actions">

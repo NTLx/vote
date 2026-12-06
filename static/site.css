@@ -199,3 +199,9 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .sidebar { gap: 16px; }
 }
+
+.heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.user-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.user-row + .user-row { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.user-row .button { flex: none; }
+#copy-status:empty { display: none; }

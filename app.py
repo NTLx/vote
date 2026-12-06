@@ -43,6 +43,8 @@ with closing(connect()) as initial_db:
         columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(voters)")}
         if "password_hash" not in columns:
             initial_db.execute("ALTER TABLE voters ADD COLUMN password_hash TEXT")
+        if "auth_version" not in columns:
+            initial_db.execute("ALTER TABLE voters ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0")
 
 
 def database():
@@ -77,12 +79,14 @@ def current_voter():
     if not voter_id:
         return None
     voter = database().execute(
-        "SELECT id, nickname, password_hash IS NOT NULL AS registered FROM voters WHERE id = ?",
+        "SELECT id, nickname, auth_version, password_hash IS NOT NULL AS registered FROM voters WHERE id = ?",
         (voter_id,),
     ).fetchone()
-    # Old cookies identify an unclaimed nickname, but cannot sign in once a password is set.
-    if voter and voter["registered"] and not session.get("voter_authenticated"):
-        return None
+    if voter and voter["registered"]:
+        # Cookies issued before session versions used a boolean to record a password login.
+        previous_version = 0 if session.get("voter_authenticated") else None
+        if session.get("voter_auth_version", previous_version) != voter["auth_version"]:
+            return None
     return voter
 
 
@@ -101,6 +105,8 @@ def response_headers(response):
         "default-src 'none'; style-src 'self'; form-action 'self'; "
         "base-uri 'none'; frame-ancestors 'none'"
     )
+    if request.endpoint == "admin_reset_password":
+        response.headers["Content-Security-Policy"] += "; script-src 'self'"
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -195,16 +201,16 @@ def voter_account(action):
         )
 
     password = request.form.get("password", "")
-    key = unicodedata.normalize("NFKC", nickname).casefold()
+    key = nickname_key(nickname)
     db = database()
     if action == "login":
         account = db.execute(
-            "SELECT id, password_hash FROM voters WHERE nickname_key = ?", (key,)
+            "SELECT id, password_hash, auth_version FROM voters WHERE nickname_key = ?", (key,)
         ).fetchone()
         if account and account["password_hash"] and 8 <= len(password) <= 128 and check_password_hash(
             account["password_hash"], password
         ):
-            return sign_in_voter(account["id"], destination)
+            return sign_in_voter(account["id"], account["auth_version"], destination)
         flash("昵称或密码不正确。", "error")
     elif not 8 <= len(password) <= 128:
         flash("密码需要填写 8–128 个字符。", "error")
@@ -216,10 +222,10 @@ def voter_account(action):
                 (password_hash, voter["id"]),
             )
         if result.rowcount:
-            return sign_in_voter(voter["id"], destination)
+            return sign_in_voter(voter["id"], voter["auth_version"], destination)
         flash("此昵称已设置密码，请登录。", "error")
         return redirect(url_for("voter_account", action="login", poll_id=poll_id), code=303)
-    elif not nickname or len(nickname) > 32 or any(not char.isprintable() for char in nickname):
+    elif not valid_nickname(nickname):
         flash("请输入 1–32 个可显示字符作为昵称。", "error")
     else:
         voter_id = secrets.token_urlsafe(24)
@@ -233,7 +239,7 @@ def voter_account(action):
                 (voter_id, nickname, key, password_hash),
             )
         if result.rowcount:
-            return sign_in_voter(voter_id, destination)
+            return sign_in_voter(voter_id, 0, destination)
         flash("此昵称已被使用。已有账户请登录，旧昵称请在原浏览器设置密码。", "error")
 
     return render_template(
@@ -242,10 +248,19 @@ def voter_account(action):
     ), 422
 
 
-def sign_in_voter(voter_id, destination):
+def nickname_key(nickname):
+    return unicodedata.normalize("NFKC", nickname).casefold()
+
+
+def valid_nickname(nickname):
+    return 1 <= len(nickname) <= 32 and nickname.isprintable()
+
+
+def sign_in_voter(voter_id, auth_version, destination):
     session.permanent = True
     session["voter_id"] = voter_id
-    session["voter_authenticated"] = True
+    session.pop("voter_authenticated", None)
+    session["voter_auth_version"] = auth_version
     session["csrf"] = secrets.token_urlsafe(32)
     return redirect(destination, code=303)
 
@@ -256,19 +271,48 @@ def voter_logout():
     if voter and voter["registered"]:
         session.pop("voter_id", None)
         session.pop("voter_authenticated", None)
+        session.pop("voter_auth_version", None)
         session["csrf"] = secrets.token_urlsafe(32)
     poll_id = request.form.get("poll_id", type=int)
     return redirect(url_for("index", poll_id=poll_id), code=303)
 
 
+@app.route("/account/nickname", methods=["GET", "POST"])
+def change_nickname():
+    poll_id = request.args.get("poll_id", type=int)
+    destination = url_for("index", poll_id=poll_id)
+    login = url_for("voter_account", action="login", poll_id=poll_id)
+    if request.method == "GET":
+        voter = current_voter()
+        if not voter or not voter["registered"]:
+            return redirect(login, code=303)
+        return render_template("nickname.html", nickname=voter["nickname"], destination=destination)
+
+    nickname = request.form.get("nickname", "").strip()
+    db = database()
+    try:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            voter = current_voter()
+            if not voter or not voter["registered"]:
+                return redirect(login, code=303)
+            if valid_nickname(nickname):
+                db.execute(
+                    "UPDATE voters SET nickname = ?, nickname_key = ? WHERE id = ?",
+                    (nickname, nickname_key(nickname), voter["id"]),
+                )
+                flash("昵称已更新。")
+                return redirect(destination, code=303)
+    except sqlite3.IntegrityError:
+        flash("此昵称已被使用，请换一个。", "error")
+    else:
+        flash("请输入 1–32 个可显示字符作为昵称。", "error")
+    return render_template("nickname.html", nickname=nickname, destination=destination), 422
+
+
 @app.post("/polls/<int:poll_id>/vote")
 def vote(poll_id):
     destination = url_for("index", poll_id=poll_id)
-    voter = current_voter()
-    if not voter or not voter["registered"]:
-        flash("请先登录。" if not voter else "请先为旧昵称设置密码。", "error")
-        return redirect(destination, code=303)
-
     try:
         choices = {int(value) for value in request.form.getlist("option")}
     except ValueError:
@@ -279,6 +323,11 @@ def vote(poll_id):
     db = database()
     with db:
         db.execute("BEGIN IMMEDIATE")
+        voter = current_voter()
+        if not voter or not voter["registered"]:
+            flash("请先登录。" if not voter else "请先为旧昵称设置密码。", "error")
+            return redirect(destination, code=303)
+
         poll = db.execute("SELECT * FROM polls WHERE id = ?", (poll_id,)).fetchone()
         if not poll:
             abort(404)
@@ -396,3 +445,47 @@ def change_status(poll_id):
             abort(404)
     flash("投票已重新开放。" if status == "open" else "投票已结束。")
     return redirect(url_for("admin"), code=303)
+
+
+@app.get("/admin/users")
+def admin_users():
+    if not is_admin():
+        return redirect(url_for("admin"), code=303)
+    voters = database().execute(
+        """
+        SELECT id, nickname, password_hash IS NOT NULL AS registered
+        FROM voters ORDER BY nickname_key
+        """
+    ).fetchall()
+    return render_template("admin_users.html", voters=voters)
+
+
+@app.route("/admin/users/<voter_id>/reset-password", methods=["GET", "POST"])
+def admin_reset_password(voter_id):
+    if not is_admin():
+        abort(403)
+    db = database()
+    new_password = None
+    if request.method == "GET":
+        voter = db.execute(
+            "SELECT nickname, auth_version FROM voters WHERE id = ?", (voter_id,)
+        ).fetchone()
+        if not voter:
+            abort(404)
+    else:
+        expected_version = request.form.get("auth_version", type=int)
+        new_password = secrets.token_urlsafe(18)
+        password_hash = generate_password_hash(new_password)
+        with db:
+            voter = db.execute(
+                """
+                UPDATE voters SET password_hash = ?, auth_version = auth_version + 1
+                WHERE id = ? AND auth_version = ?
+                RETURNING nickname
+                """,
+                (password_hash, voter_id, expected_version),
+            ).fetchone()
+        if not voter:
+            flash("此次重置未生效，请从用户列表重新操作。", "error")
+            return redirect(url_for("admin_users"), code=303)
+    return render_template("admin_reset_password.html", voter=voter, new_password=new_password)
