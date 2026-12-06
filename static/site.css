@@ -69,16 +69,24 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); 
 .header-nav { justify-content: flex-end; flex-wrap: wrap; }
 .header-tools { flex: none; }
 .header-nav .button { overflow-wrap: normal; }
-.header-nav .icon-button { width: 44px; padding: 0; flex: none; }
-.icon-button img { display: block; object-fit: contain; }
-.toolbar-icon { display: grid; place-items: center; inline-size: 20px; block-size: 20px; line-height: 1; }
-.admin-icon { font-size: 1.28rem; }
-.help-icon, .language-icon { border: 1.5px solid currentColor; border-radius: 50%; }
-.help-icon { font-size: .8rem; font-weight: 750; }
-.language-icon { position: relative; }
-.language-icon::before, .language-icon::after { content: ""; position: absolute; }
-.language-icon::before { inset: -1px 4px; border-inline: 1.5px solid currentColor; border-radius: 50%; }
-.language-icon::after { inset-inline: 0; border-top: 1.5px solid currentColor; }
+.header-nav .icon-button { width: 44px; padding: 0; flex: none; color: var(--muted); }
+.header-nav .icon-button:hover { color: var(--accent); }
+.toolbar-icon {
+    display: block;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.github-icon {
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    mask: url("github-mark-black.png") center / contain no-repeat;
+}
 .brand {
     display: inline-flex;
     align-items: center;
