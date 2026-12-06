@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="一起投票是源码公开、可自托管的投票与 AA 工具。支持单选、多选、截止日期、公开结果和加权均摊。">
+  <title>一起投票 · 投票与 AA 工具</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f6ee;
+      --card: #fff;
+      --ink: #17251c;
+      --muted: #526258;
+      --border: #d7dfd2;
+      --primary: #215439;
+      --primary-fg: #fff;
+      --primary-hover: #153e29;
+      --accent: #34734d;
+      --wash: #e8f1e3;
+      --track: #e4ece1;
+      --stage: #102a20;
+      --stage-end: #234c36;
+      --stage-ink: #e6f5d9;
+      --stage-muted: #c3d3c2;
+      --stage-line: #a1c29a36;
+      --stage-glow: #9cc57740;
+      --terminal: #14261c;
+      --terminal-head: #1b3426;
+      --terminal-border: #375744;
+      --terminal-ink: #e4f2df;
+      --shadow: #10281922;
+      --ribbon: #bfdfad;
+      --ease: cubic-bezier(.2,.7,.25,1);
+      --space: clamp(64px, 9vw, 124px);
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      line-height: 1.65;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #121914;
+        --card: #1d2720;
+        --ink: #edf3e8;
+        --muted: #b6c4b6;
+        --border: #374b3b;
+        --primary: #bbdea8;
+        --primary-fg: #14271a;
+        --primary-hover: #d2ebc5;
+        --accent: #a8d69c;
+        --wash: #273e2d;
+        --track: #324536;
+        --stage: #11291f;
+        --stage-end: #1e3d2a;
+        --shadow: #0006;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 96px; }
+    body { margin: 0; color: var(--ink); background: var(--bg); }
+    h1, h2, h3, p, ul, ol { margin: 0; }
+    h1, h2, h3 { line-height: 1.18; text-wrap: balance; }
+    p, li, h1, h2, h3 { overflow-wrap: anywhere; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .65; }
+    a { color: inherit; text-underline-offset: .22em; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    .container { width: min(100% - clamp(32px, 9vw, 144px), 1240px); margin-inline: auto; }
+    .skip { position: fixed; z-index: 4; top: 8px; left: 8px; transform: translateY(-160%); }
+    .skip:focus { transform: translateY(0); }
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-content, .footer-content { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .header-content { min-height: 73px; }
+    .brand { display: inline-flex; flex: none; align-items: center; gap: 10px; font-weight: 800; text-decoration: none; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 1.23rem;
+      line-height: 1;
+    }
+    .top-nav { display: flex; align-items: center; flex-wrap: wrap; gap: clamp(10px, 2.6vw, 34px); }
+    .top-nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--muted);
+      font-size: .91rem;
+      text-decoration: none;
+    }
+    .top-nav a:hover, .top-nav a[aria-current="location"] { color: var(--accent); }
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 10px 17px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--ink);
+      background: var(--card);
+      font-size: .92rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background-color .2s, color .2s, border-color .2s, transform .3s var(--ease);
+    }
+    .button:not(:disabled):hover { transform: translateY(-2px); border-color: var(--accent); }
+    .button.primary { border-color: var(--primary); color: var(--primary-fg); background: var(--primary); }
+    .button.primary:not(:disabled):hover { background: var(--primary-hover); }
+    .arrow { transition: transform .3s var(--ease); }
+    .button:hover .arrow { transform: translateX(3px); }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.09fr);
+      align-items: center;
+      gap: clamp(32px, 6vw, 92px);
+      padding-block: clamp(48px, 8vw, 110px) var(--space);
+    }
+    .hero-copy { animation: arrive .62s var(--ease) both; }
+    .eyebrow { color: var(--accent); font-size: .87rem; font-weight: 750; margin-bottom: 20px; }
+    h1 { font-size: clamp(2.55rem, 5.75vw, 5.2rem); letter-spacing: -.075em; font-weight: 850; }
+    h1 span { display: block; color: var(--accent); }
+    .lead { margin-top: 25px; max-width: 34rem; color: var(--muted); font-size: clamp(1rem, 1.75vw, 1.16rem); line-height: 1.85; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+    .hero-actions .button { padding-inline: 19px; min-height: 49px; }
+    .demo-stage {
+      position: relative;
+      border-radius: 25px;
+      padding: clamp(19px, 3vw, 45px);
+      background:
+        radial-gradient(ellipse at 78% 0%, var(--stage-glow), transparent 65%),
+        linear-gradient(145deg, var(--stage), var(--stage-end));
+      box-shadow: 0 24px 48px -35px var(--shadow);
+      isolation: isolate;
+      animation: arrive .8s .07s var(--ease) both;
+    }
+    .demo-stage::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background-image: linear-gradient(var(--stage-line) 1px, transparent 1px), linear-gradient(90deg, var(--stage-line) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: radial-gradient(ellipse at 50% 18%, var(--stage), transparent 78%);
+      content: "";
+    }
+    .demo-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: var(--stage-ink);
+      font-size: .78rem;
+      font-weight: 720;
+    }
+    .demo-caption span { color: var(--stage-muted); font-weight: 500; text-align: right; }
+    .ballot { border: 1px solid var(--border); border-radius: 19px; background: var(--card); padding: clamp(16px, 3vw, 25px); }
+    .ballot-head { display: flex; gap: 10px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+    .ballot-head h2 { font-size: clamp(1.17rem, 2vw, 1.42rem); }
+    .pill { border-radius: 40px; background: var(--wash); color: var(--accent); font-size: .75rem; font-weight: 730; padding: 4px 9px; }
+    fieldset { padding: 0; margin: 0; border: 0; min-width: 0; display: grid; gap: 8px; }
+    .ballot legend { margin-bottom: 8px; color: var(--muted); font-size: .79rem; padding: 0; }
+    .choice {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr) auto;
+      gap: 4px 9px;
+      align-items: center;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color .2s, background-color .2s;
+    }
+    .choice:has(:checked) { background: var(--wash); border-color: var(--accent); }
+    .choice input { margin: 0; accent-color: var(--primary); inline-size: 15px; block-size: 15px; }
+    .choice-title { font-size: .89rem; font-weight: 730; }
+    .choice-count { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .choice-meter {
+      display: block;
+      grid-column: 2 / -1;
+      block-size: 4px;
+      border-radius: 9px;
+      background: var(--track);
+    }
+    .choice-meter span {
+      display: block;
+      width: calc(var(--share, 0) * 1%);
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      transition: width .46s var(--ease);
+    }
+    .choice-names { grid-column: 2 / -1; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+    .ballot-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 12px; margin-top: 13px; }
+    .ballot-actions p { color: var(--muted); font-size: .79rem; min-height: 1.3em; }
+    @keyframes arrive {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .section { padding-block: var(--space); border-top: 1px solid var(--border); }
+    .section h2 { font-size: clamp(2rem, 4.5vw, 3.65rem); letter-spacing: -.06em; }
+    .section-intro { margin-top: 15px; color: var(--muted); max-width: 39rem; line-height: 1.8; }
+    .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
+    .feature {
+      padding: clamp(20px, 3vw, 36px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+    }
+    .feature-mark {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      color: var(--accent);
+      background: var(--wash);
+      margin-bottom: 26px;
+      font-size: 1.25rem;
+      line-height: 1;
+      font-weight: 800;
+    }
+    .feature h3, .step h3 { font-size: 1.19rem; }
+    .feature p, .step p { margin-top: 10px; color: var(--muted); font-size: .95rem; }
+    .columns { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.35fr); gap: clamp(26px, 7vw, 102px); align-items: start; }
+    .guide-list { display: grid; gap: 22px; list-style: none; padding: 0; }
+    .step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 15px; padding-bottom: 22px; border-bottom: 1px solid var(--border); }
+    .step-number {
+      display: grid;
+      place-items: center;
+      width: 31px;
+      height: 31px;
+      border-radius: 50%;
+      background: var(--wash);
+      color: var(--accent);
+      font-size: .8rem;
+      font-weight: 800;
+    }
+    .step h3 { padding-top: 3px; }
+    .faq { margin-top: 29px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+    .faq + .faq { margin-top: 9px; }
+    .faq summary { display: flex; justify-content: space-between; gap: 10px; min-height: 48px; list-style: none; padding: 12px 17px; cursor: pointer; font-weight: 700; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; color: var(--accent); transition: transform .2s; }
+    .faq[open] summary::after { transform: rotate(45deg); }
+    .faq p { padding: 0 17px 16px; color: var(--muted); font-size: .93rem; }
+    .deploy { background: var(--wash); }
+    .deploy .columns { align-items: center; }
+    .deploy-note { margin-top: 19px; color: var(--muted); }
+    .deploy-note code { font-size: .91em; color: var(--ink); }
+    .repo-link { display: inline-flex; margin-top: 22px; color: var(--accent); font-weight: 740; }
+    .terminal {
+      border: 1px solid var(--terminal-border);
+      border-radius: 15px;
+      background: var(--terminal);
+      color: var(--terminal-ink);
+      box-shadow: 0 14px 30px -23px var(--shadow);
+    }
+    .terminal + .terminal { margin-top: 14px; }
+    .terminal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px 8px 16px;
+      border-bottom: 1px solid var(--terminal-border);
+      border-radius: 14px 14px 0 0;
+      background: var(--terminal-head);
+      font-size: .83rem;
+      font-weight: 720;
+    }
+    .terminal .button {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-color: var(--terminal-border);
+      background: transparent;
+      color: var(--terminal-ink);
+      font-size: .76rem;
+    }
+    .terminal .button:focus-visible { outline-color: var(--ribbon); }
+    pre { margin: 0; overflow-x: auto; padding: 15px 16px; font-size: .81rem; line-height: 1.65; }
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    .site-footer { border-top: 1px solid var(--border); }
+    .footer-content { padding-block: 23px; flex-wrap: wrap; color: var(--muted); font-size: .87rem; }
+    .footer-content a { color: var(--accent); }
+    .visually-hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+      h1 { font-size: clamp(2.4rem, 5.8vw, 4rem); }
+    }
+    @media (max-width: 700px) {
+      .header-content { gap: 6px 12px; flex-wrap: wrap; padding-block: 8px; min-height: 62px; }
+      .top-nav { gap: 7px 14px; }
+      .top-nav a { font-size: .82rem; min-height: 40px; }
+      .top-nav .external { display: none; }
+      .hero, .columns { grid-template-columns: minmax(0, 1fr); }
+      .hero { gap: 33px; padding-top: 48px; }
+      .hero h1 { font-size: clamp(2.6rem, 10vw, 4.4rem); }
+      .features { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .feature { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 7px 14px; align-items: start; }
+      .feature-mark { grid-row: span 2; margin: 0; }
+      .feature h3 { padding-top: 2px; }
+      .feature p { margin: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    @media print {
+      .site-header, .hero-actions, .ballot-actions, .terminal .button { display: none; }
+      .section { padding-block: 18px; }
+      .hero, .columns { display: block; }
+      .demo-stage, .terminal, .feature { break-inside: avoid; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip button">跳到正文</a>
+  <header class="site-header">
+    <div class="container header-content">
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">✓</span>一起投票</a>
+      <nav class="top-nav" aria-label="主导航">
+        <a href="#features">功能</a>
+        <a href="#guide">使用说明</a>
+        <a href="#deploy">部署</a>
+        <a class="external" href="https://github.com/NTLx/vote">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="container hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">源码公开 · 可自行部署</p>
+        <h1 id="hero-title">一起投票，<span>一起做决定。</span></h1>
+        <p class="lead">选个聚餐地点、敲定活动时间，或在活动结束后分摊费用。在同一个地方发起投票、看结果，再用 AA 计算器算清每人份额。</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#guide">查看使用说明 <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="button" href="#deploy">部署到自己的服务器</a>
+        </div>
+      </div>
+      <div class="demo-stage" aria-label="投票演示">
+        <div class="demo-caption">交互演示 <span>示例投票，可反复改票</span></div>
+        <section class="ballot" aria-labelledby="demo-heading">
+          <div class="ballot-head">
+            <h2 id="demo-heading">周末去哪儿？</h2>
+            <span class="pill">单选 · 进行中</span>
+          </div>
+          <form id="demo-form">
+            <fieldset>
+              <legend><span id="demo-total">6</span> 人参与</legend>
+              <label class="choice" data-voters="小林、晓晓、阿澈" data-count="3">
+                <input type="radio" name="destination" value="park" required>
+                <span class="choice-title">公园野餐</span><span class="choice-count">3 票</span>
+                <span class="choice-meter" aria-hidden="true"><span style="--share:50"></span></span>
+                <span class="choice-names">小林、晓晓、阿澈</span>
+              </label>
+              <label class="choice" data-voters="小郭、阿宁" data-count="2">
+                <input type="radio" name="destination" value="hike">
+                <span class="choice-title">近郊徒步</span><span class="choice-count">2 票</span>
+                <span class="choice-meter" aria-hidden="true"><span style="--share:33.333"></span></span>
+                <span class="choice-names">小郭、阿宁</span>
+              </label>
+              <label class="choice" data-voters="佳佳" data-count="1">
+                <input type="radio" name="destination" value="games">
+                <span class="choice-title">桌游聚会</span><span class="choice-count">1 票</span>
+                <span class="choice-meter" aria-hidden="true"><span style="--share:16.667"></span></span>
+                <span class="choice-names">佳佳</span>
+              </label>
+            </fieldset>
+            <div class="ballot-actions">
+              <button class="button primary" id="demo-submit" type="submit" disabled>试投一票</button>
+              <p id="demo-status" role="status"></p>
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="container">
+        <h2 id="features-title">投票和分账，一处搞定</h2>
+        <p class="section-intro">适合朋友聚会、小团队和社区。分享投票链接，大家就能查看选项、投票进展和结果。</p>
+        <div class="features">
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">✓</div>
+            <h3>单选、多选，公开结果</h3>
+            <p>访客可以直接看票数和昵称。参与投票时注册一个全站唯一的昵称，之后还能改票或撤回。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">◷</div>
+            <h3>截止日期，随时可调</h3>
+            <p>到期后保留结果，锁定投票和详情编辑。延后截止日期即可恢复；选项改名始终保留原票和排序。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">÷</div>
+            <h3>从投票名单直接分账</h3>
+            <p>按整场或单个选项均摊，支持逐人加权和一键复制。金额、权重和结果只在浏览器里计算。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="guide" aria-labelledby="guide-title">
+      <div class="container columns">
+        <div>
+          <h2 id="guide-title">使用说明</h2>
+          <p class="section-intro">打开你自己部署的站点。访客可以看结果和算 AA，登录后即可创建投票或参与。</p>
+        </div>
+        <div>
+          <ol class="guide-list">
+            <li class="step">
+              <span class="step-number" aria-hidden="true">1</span>
+              <div><h3>注册并发起投票</h3><p>在首页注册昵称和密码。登录后点「创建投票」，填写标题和选项，选择单选或多选，并按需设置截止日期。发布后复制投票页面链接分享。</p></div>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">2</span>
+              <div><h3>参与、改票或编辑</h3><p>打开链接即可查看结果。登录后勾选并保存，结束前可改票或撤回。创建人和管理员可从详情页编辑投票；截止后可点「调整截止日期」延后或清除日期。</p></div>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">3</span>
+              <div><h3>用 AA 计算器分账</h3><p>输入整数总额，选择整场投票或某个选项。按整场计算时，多选的参与者只算一次。可按活动小时数设置两位小数的权重，再点「复制结果」，每行得到「昵称：金额」。每人金额向上取整，合计可能略高。</p></div>
+            </li>
+          </ol>
+          <details class="faq">
+            <summary>截止日期如何生效？</summary>
+            <p>按北京时间，所选日期当天仍可投票。截止后详情和选票锁定。如果管理员手动结束过投票，调整日期后还需管理员重新开放。</p>
+          </details>
+          <details class="faq">
+            <summary>管理员在哪里操作？</summary>
+            <p>首页「登录」和右上角「管理入口」共用管理员会话。后台可创建和编辑投票、管理用户并重置密码；管理员设置公开昵称后也能投票。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section deploy" id="deploy" aria-labelledby="deploy-title">
+      <div class="container columns">
+        <div>
+          <h2 id="deploy-title">Docker 部署</h2>
+          <p class="section-intro">准备好 Docker Compose，在 Linux 主机上从示例文件开始。SQLite 数据会保存在本地 <code>./data</code> 目录。</p>
+          <p class="deploy-note">首次启动前，在 <code>.env</code> 中设置 <code>ADMIN_PASSWORD</code> 和 <code>SECRET_KEY</code>，两者使用独立的随机值。启动后在本机打开 <code>http://localhost:56789/</code>。</p>
+          <p class="deploy-note">预构建镜像 <code>ghcr.io/ntlx/vote:latest</code> 支持 Linux amd64 和 ARM64。</p>
+          <a class="repo-link" href="https://github.com/NTLx/vote#docker-compose-部署">查看完整部署说明 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div>
+          <div class="terminal">
+            <div class="terminal-head"><span>准备本地配置</span><button class="button" type="button" data-copy="setup">复制命令</button></div>
+            <pre><code id="setup">git clone https://github.com/NTLx/vote.git
+cd vote
+install -d -m 700 data
+install -m 600 compose.example.yaml compose.yaml
+install -m 600 .env.example .env</code></pre>
+          </div>
+          <div class="terminal">
+            <div class="terminal-head"><span>配置完成后启动</span><button class="button" type="button" data-copy="start">复制命令</button></div>
+            <pre><code id="start">docker compose up -d --build --wait</code></pre>
+          </div>
+          <p id="copy-status" class="visually-hidden" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer colophon">
+    <div class="container footer-content">
+      <span>一起投票 · 投票与 AA 工具</span>
+      <a href="https://github.com/NTLx/vote">GitHub 项目主页 <span aria-hidden="true">↗</span></a>
+    </div>
+  </footer>
+
+  <script>
+    const form = document.getElementById("demo-form");
+    const submit = document.getElementById("demo-submit");
+    const demoStatus = document.getElementById("demo-status");
+    let currentVote = null;
+
+    function updateDemoButton() {
+      submit.disabled = !form.elements.destination.value || form.elements.destination.value === currentVote;
+    }
+
+    form.addEventListener("change", updateDemoButton);
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const selection = form.elements.destination.value;
+      if (!selection || selection === currentVote) return;
+      const changed = currentVote !== null;
+      currentVote = selection;
+      for (const choice of form.querySelectorAll(".choice")) {
+        const selected = choice.querySelector("input").value === currentVote;
+        const count = Number(choice.dataset.count) + Number(selected);
+        choice.querySelector(".choice-count").textContent = count + " 票";
+        choice.querySelector(".choice-names").textContent = choice.dataset.voters + (selected ? "、你" : "");
+        choice.querySelector(".choice-meter span").style.setProperty("--share", count / 7 * 100);
+      }
+      document.getElementById("demo-total").textContent = 7;
+      submit.textContent = "确认改票";
+      demoStatus.textContent = changed ? "已更新你的示例投票。" : "已记录你的示例投票。";
+      updateDemoButton();
+    });
+    updateDemoButton();
+
+    const timers = new WeakMap();
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        const code = document.getElementById(button.dataset.copy);
+        const status = document.getElementById("copy-status");
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.textContent = "已复制";
+          status.textContent = "命令已复制到剪贴板。";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = "已选中";
+          status.textContent = "命令已选中，可手动复制。";
+        }
+        clearTimeout(timers.get(button));
+        timers.set(button, setTimeout(() => { button.textContent = "复制命令"; }, 1800));
+      });
+    }
+
+    if ("IntersectionObserver" in window) {
+      const sections = document.querySelectorAll("main .section");
+      const links = document.querySelectorAll(".top-nav a[href^='#']");
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          for (const link of links) {
+            if (link.hash === "#" + entry.target.id) {
+              link.setAttribute("aria-current", "location");
+            } else {
+              link.removeAttribute("aria-current");
+            }
+          }
+        }
+      }, { rootMargin: "-24% 0px -48% 0px" });
+      for (const section of sections) observer.observe(section);
+    }
+  </script>
+</body>
+</html>
