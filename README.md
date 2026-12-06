@@ -30,3 +30,13 @@ docker compose up -d --build --wait
 用户登录后，可在「我的昵称」中修改昵称。修改后使用新昵称登录，既有选票的顺序保留，并显示新昵称。
 
 管理员在「用户管理」中可查看用户并重置密码。系统生成随机密码，确认后仅在结果页显示，可点击「复制密码」。重置会使旧密码和该用户已有的登录会话失效。
+
+## GitHub 镜像
+
+推送到 `main` 后，GitHub Actions 会构建 Linux amd64 镜像并更新 `ghcr.io/ntlx/vote:latest`。镜像的 `org.opencontainers.image.revision` 标签记录构建使用的 Git 提交。
+
+```sh
+docker pull ghcr.io/ntlx/vote:latest
+```
+
+如果 GHCR 包为私有，拉取前需要用有该包读取权限的 GitHub 凭据登录 `ghcr.io`。
