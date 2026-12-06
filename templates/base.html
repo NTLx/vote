@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f6f0">
+    <title>{% block title %}一起投票{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="shell header-inner">
+            <a href="{{ url_for('index') }}" class="brand">
+                <span class="brand-mark" aria-hidden="true">✓</span>
+                <span>一起投票</span>
+            </a>
+            <nav aria-label="主导航">
+                {% block navigation %}
+                <a class="button quiet" href="{{ url_for('admin') }}">管理入口</a>
+                {% endblock %}
+            </nav>
+        </div>
+    </header>
+    <main class="shell">
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+        <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>
+        {% endfor %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

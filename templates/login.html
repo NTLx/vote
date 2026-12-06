@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}管理员登录 · 一起投票{% endblock %}
+{% block navigation %}<a class="button quiet" href="{{ url_for('index') }}">返回投票</a>{% endblock %}
+{% block content %}
+<section class="card login">
+    <h1>管理员登录</h1>
+    <form method="post" action="{{ url_for('admin_login') }}" class="stack">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>管理员账户
+            <input name="username" autocomplete="username" required>
+        </label>
+        <label>密码
+            <input name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="button primary-button" type="submit">登录</button>
+    </form>
+</section>
+{% endblock %}
