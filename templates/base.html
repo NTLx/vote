@@ -27,9 +27,17 @@
                     </a>
                     <button class="button quiet language-toggle" id="language-toggle" type="button"
                             {{ lattr('aria-label', '切换到英文') }} {{ lattr('title', '切换到英文') }}>{{ t('EN') }}</button>
+                    <a class="button quiet icon-button" href="https://ntlx.github.io/vote/"
+                       {{ lattr('aria-label', '帮助与使用说明') }} {{ lattr('title', '帮助与使用说明') }}>
+                        <span class="help-icon" aria-hidden="true">?</span>
+                    </a>
                 </div>
                 {% block navigation %}
-                <a class="button quiet" href="{{ url_for('admin') }}">{{ t('投票管理' if admin_active else '管理入口') }}</a>
+                {% set admin_label = '投票管理' if admin_active else '管理入口' %}
+                <a class="button quiet icon-button" href="{{ url_for('admin') }}"
+                   {{ lattr('aria-label', admin_label) }} {{ lattr('title', admin_label) }}>
+                    <span class="admin-icon" aria-hidden="true">&#x2699;&#xfe0e;</span>
+                </a>
                 {% endblock %}
             </nav>
         </div>

@@ -20,7 +20,9 @@ docker compose up -d --build --wait
 
 访问 `http://localhost:56789/`，或从其他设备访问 `http://服务器地址:56789/`。默认绑定 IPv4 的所有接口，连接范围取决于主机和上游网络的访问规则。可通过 `VOTE_BIND` 指定监听地址。此项目提供直接 HTTP 访问。
 
-管理员可从首页「登录」或右上角「管理入口」登录，两处共用登录状态。账户与密码由 Compose 通过 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD` 注入。SQLite 存放于 `./data/vote.sqlite3`，重建容器时保留。保留同一 `SECRET_KEY` 可维持已有浏览器会话，轮换会让已有会话失效。本地 `compose.yaml`、`.env` 和数据目录均排除在 Git 和镜像构建上下文之外。已有部署如果仍跟踪 `compose.yaml`，请在拉取此变更前备份本地配置，拉取后恢复到原路径。
+管理员可从首页「登录」或页头右上角的齿轮图标进入管理后台，两处共用登录状态。页头的问号图标会打开官网与使用说明。账户与密码由 Compose 通过 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD` 注入。SQLite 存放于 `./data/vote.sqlite3`，重建容器时保留。保留同一 `SECRET_KEY` 可维持已有浏览器会话，轮换会让已有会话失效。本地 `compose.yaml`、`.env` 和数据目录均排除在 Git 和镜像构建上下文之外。已有部署如果仍跟踪 `compose.yaml`，请在拉取此变更前备份本地配置，拉取后恢复到原路径。
+
+容器内 Gunicorn 使用 `/tmp/vote-gunicorn.ctl` 作为管理套接字。可运行 `docker compose exec vote gunicornc -s /tmp/vote-gunicorn.ctl -c 'show workers'` 查看工作进程。
 
 ## 投票规则
 

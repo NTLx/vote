@@ -72,6 +72,17 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); 
 .header-nav .button { overflow-wrap: normal; }
 .header-nav .icon-button { width: 44px; padding: 0; flex: none; }
 .icon-button img { display: block; object-fit: contain; }
+.admin-icon { font-size: 1.4rem; line-height: 1; }
+.help-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 19px;
+    block-size: 19px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: .8rem;
+    line-height: 1;
+}
 .brand {
     display: inline-flex;
     align-items: center;
