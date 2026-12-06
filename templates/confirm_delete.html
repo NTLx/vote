@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set page_title = '确认删除投票' %}
+{% block navigation %}<a class="button quiet" href="{{ url_for('admin') }}">{{ t('返回投票管理') }}</a>{% endblock %}
+{% block content %}
+<section class="card editor">
+    <h1>{{ t(page_title) }}</h1>
+    <p class="notice error delete-warning">{{ t('以下投票及其选票将永久删除。') }}</p>
+    <ul class="delete-list">
+        {% for poll in polls %}
+        <li>{{ poll.title }}</li>
+        {% endfor %}
+    </ul>
+    <form method="post" action="{{ url_for('manage_polls') }}" class="form-actions">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        {% for poll in polls %}
+        <input type="hidden" name="poll_id" value="{{ poll.id }}">
+        {% endfor %}
+        <button class="button danger-solid" type="submit" name="operation" value="confirm-delete">{{ t('确认删除 {count} 项', count=polls | length) }}</button>
+        <a class="button quiet" href="{{ url_for('admin') }}">{{ t('取消') }}</a>
+    </form>
+</section>
+{% endblock %}

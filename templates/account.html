@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set heading = {'login': '登录', 'register': '注册', 'set-password': '为旧昵称设置密码'}[action] %}
 {% set page_title = heading %}
-{% block navigation %}<a class="button quiet" href="{{ destination }}">{{ t('返回投票') }}</a>{% endblock %}
+{% block navigation %}<a class="button quiet" href="{{ url_for('index', poll_id=poll_id) }}">{{ t('返回投票') }}</a>{% endblock %}
 {% block content %}
 <section class="card login">
     <h1>{{ t(heading) }}</h1>
@@ -10,7 +10,7 @@
     {% elif action == 'register' %}
     <p class="muted">{{ t('昵称全站唯一，用于登录，也会公开显示在你投票的选项下。') }}</p>
     {% endif %}
-    <form class="stack" method="post" action="{{ url_for('voter_account', action=action, poll_id=poll_id) }}">
+    <form class="stack" method="post" action="{{ url_for('voter_account', action=action, poll_id=poll_id, source=source) }}">
         <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         {% if action == 'set-password' %}
         <input type="hidden" name="nickname" value="{{ voter.nickname }}" autocomplete="username">
@@ -29,9 +29,9 @@
         <button class="button primary-button" type="submit">{{ t('保存密码' if action == 'set-password' else heading) }}</button>
     </form>
     {% if action == 'login' %}
-    <div class="form-actions"><a href="{{ url_for('voter_account', action='register', poll_id=poll_id) }}">{{ t('注册账户') }}</a></div>
+    <div class="form-actions"><a href="{{ url_for('voter_account', action='register', poll_id=poll_id, source=source) }}">{{ t('注册账户') }}</a></div>
     {% elif action == 'register' %}
-    <div class="form-actions"><a href="{{ url_for('voter_account', action='login', poll_id=poll_id) }}">{{ t('已有账户，去登录') }}</a></div>
+    <div class="form-actions"><a href="{{ url_for('voter_account', action='login', poll_id=poll_id, source=source) }}">{{ t('已有账户，去登录') }}</a></div>
     {% endif %}
 </section>
 {% endblock %}

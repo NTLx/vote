@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS polls (
     deadline TEXT
 );
 
+CREATE TABLE IF NOT EXISTS poll_sequence (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    last_id INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS options (
     id INTEGER PRIMARY KEY,
     poll_id INTEGER NOT NULL REFERENCES polls(id),

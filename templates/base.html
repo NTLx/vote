@@ -25,26 +25,26 @@
                             <img src="{{ url_for('static', filename='github-mark-black.png') }}" alt="" width="20" height="20">
                         </picture>
                     </a>
-                    <button class="button quiet language-toggle" id="language-toggle" type="button"
-                            {{ lattr('aria-label', '切换到英文') }} {{ lattr('title', '切换到英文') }}>{{ t('EN') }}</button>
                     <a class="button quiet icon-button" href="https://ntlx.github.io/vote/"
                        {{ lattr('aria-label', '帮助与使用说明') }} {{ lattr('title', '帮助与使用说明') }}>
-                        <span class="help-icon" aria-hidden="true">?</span>
+                        <span class="toolbar-icon help-icon" aria-hidden="true">?</span>
+                    </a>
+                    <button class="button quiet icon-button" id="language-toggle" type="button"
+                            {{ lattr('aria-label', '切换到英文') }} {{ lattr('title', '切换到英文') }}>
+                        <span class="toolbar-icon language-icon" aria-hidden="true"></span>
+                    </button>
+                    <a class="button quiet icon-button" href="{{ url_for('admin') }}"
+                       {{ lattr('aria-label', '管理入口') }} {{ lattr('title', '管理入口') }}>
+                        <span class="toolbar-icon admin-icon" aria-hidden="true">&#x2699;&#xfe0e;</span>
                     </a>
                 </div>
-                {% block navigation %}
-                {% set admin_label = '投票管理' if admin_active else '管理入口' %}
-                <a class="button quiet icon-button" href="{{ url_for('admin') }}"
-                   {{ lattr('aria-label', admin_label) }} {{ lattr('title', admin_label) }}>
-                    <span class="admin-icon" aria-hidden="true">&#x2699;&#xfe0e;</span>
-                </a>
-                {% endblock %}
+                {% block navigation %}{% endblock %}
             </nav>
         </div>
     </header>
     <main class="shell">
         {% for category, message in get_flashed_messages(with_categories=true) %}
-        <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ t(message) }}</p>
+        <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ t(message['message'], **message['values']) if message is mapping else t(message) }}</p>
         {% endfor %}
         {% block content %}{% endblock %}
     </main>

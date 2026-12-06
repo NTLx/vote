@@ -58,6 +58,7 @@ with closing(connect()) as initial_db:
             initial_db.execute("ALTER TABLE polls ADD COLUMN creator_id TEXT REFERENCES voters(id)")
         if "deadline" not in poll_columns:
             initial_db.execute("ALTER TABLE polls ADD COLUMN deadline TEXT")
+        initial_db.execute("INSERT OR IGNORE INTO poll_sequence SELECT 1, COALESCE(MAX(id), 0) FROM polls")
 
 
 def database():
@@ -238,7 +239,8 @@ def voter_account(action):
         abort(404)
 
     poll_id = request.args.get("poll_id", type=int)
-    destination = url_for("index", poll_id=poll_id) if poll_id is not None else url_for("index")
+    source = "dashboard" if request.args.get("source") == "dashboard" else None
+    destination = url_for("admin") if source else url_for("index", poll_id=poll_id)
     if is_admin():
         return redirect(destination, code=303)
     voter = current_voter()
@@ -253,7 +255,7 @@ def voter_account(action):
     if request.method == "GET":
         return render_template(
             "account.html", action=action, voter=voter, poll_id=poll_id,
-            destination=destination, nickname=nickname,
+            destination=destination, nickname=nickname, source=source,
         )
 
     password = request.form.get("password", "")
@@ -282,7 +284,7 @@ def voter_account(action):
         if result.rowcount:
             return sign_in_voter(voter["id"], voter["auth_version"], destination)
         flash("此昵称已设置密码，请登录。", "error")
-        return redirect(url_for("voter_account", action="login", poll_id=poll_id), code=303)
+        return redirect(url_for("voter_account", action="login", poll_id=poll_id, source=source), code=303)
     elif not valid_nickname(nickname):
         flash("请输入 1–32 个可显示字符作为昵称。", "error")
     else:
@@ -302,7 +304,7 @@ def voter_account(action):
 
     return render_template(
         "account.html", action=action, voter=voter, poll_id=poll_id,
-        destination=destination, nickname=nickname,
+        destination=destination, nickname=nickname, source=source,
     ), 422
 
 
@@ -340,15 +342,17 @@ def voter_logout():
 @app.route("/account/nickname", methods=["GET", "POST"])
 def change_nickname():
     poll_id = request.args.get("poll_id", type=int)
+    source = "dashboard" if request.args.get("source") == "dashboard" else None
     if is_admin():
-        return redirect(url_for("admin_nickname", poll_id=poll_id), code=303)
-    destination = url_for("index", poll_id=poll_id)
-    login = url_for("voter_account", action="login", poll_id=poll_id)
+        return redirect(url_for("admin_nickname", poll_id=poll_id, source=source), code=303)
+    destination = url_for("admin") if source else url_for("index", poll_id=poll_id)
+    login = url_for("voter_account", action="login", poll_id=poll_id, source=source)
+    back = "返回投票管理" if source else "返回投票"
     if request.method == "GET":
         voter = current_voter()
         if not voter or not voter["registered"]:
             return redirect(login, code=303)
-        return render_template("nickname.html", nickname=voter["nickname"], destination=destination)
+        return render_template("nickname.html", nickname=voter["nickname"], destination=destination, back=back)
 
     nickname = request.form.get("nickname", "").strip()
     db = database()
@@ -369,7 +373,47 @@ def change_nickname():
         flash("此昵称已被使用，请换一个。", "error")
     else:
         flash("请输入 1–32 个可显示字符作为昵称。", "error")
-    return render_template("nickname.html", nickname=nickname, destination=destination), 422
+    return render_template("nickname.html", nickname=nickname, destination=destination, back=back), 422
+
+
+@app.route("/account/password", methods=["GET", "POST"])
+def change_password():
+    if is_admin():
+        abort(403, "管理员密码由部署配置管理。")
+    voter = current_voter()
+    if not voter or not voter["registered"]:
+        return redirect(url_for("admin"), code=303)
+    if request.method == "GET":
+        return render_template("password.html")
+
+    current = request.form.get("current_password", "")
+    new = request.form.get("new_password", "")
+    confirmation = request.form.get("confirm_password", "")
+    if not 8 <= len(new) <= 128:
+        flash("密码需要填写 8–128 个字符。", "error")
+    elif new != confirmation:
+        flash("两次输入的新密码不一致。", "error")
+    else:
+        db = database()
+        account = db.execute("SELECT password_hash FROM voters WHERE id = ?", (voter["id"],)).fetchone()
+        if not 8 <= len(current) <= 128 or not check_password_hash(account["password_hash"], current):
+            flash("当前密码不正确。", "error")
+        else:
+            with db:
+                result = db.execute(
+                    """
+                    UPDATE voters SET password_hash = ?, auth_version = auth_version + 1
+                    WHERE id = ? AND auth_version = ?
+                    RETURNING auth_version
+                    """,
+                    (generate_password_hash(new), voter["id"], voter["auth_version"]),
+                ).fetchone()
+            if result:
+                flash("密码已更新，其他设备需重新登录。")
+                return sign_in_voter(voter["id"], result["auth_version"], url_for("admin"))
+            flash("请重新登录后再试。", "error")
+            return redirect(url_for("admin"), code=303)
+    return render_template("password.html"), 422
 
 
 @app.post("/polls/<int:poll_id>/vote")
@@ -466,19 +510,23 @@ def split_poll(poll_id):
 
 @app.get("/admin")
 def admin():
-    if not is_admin():
-        return render_template("login.html")
+    admin_active = is_admin()
+    voter = current_voter()
+    if not admin_active and not (voter and voter["registered"]):
+        action = "set-password" if voter else "login"
+        return redirect(url_for("voter_account", action=action, source="dashboard"), code=303)
     polls = database().execute(
         f"""
         SELECT p.*, {POLL_STATUS}, COUNT(DISTINCT s.voter_id) AS participants
         FROM polls AS p
         LEFT JOIN options AS o ON o.poll_id = p.id
         LEFT JOIN selections AS s ON s.option_id = o.id
+        WHERE :admin_active OR p.creator_id = :voter_id
         GROUP BY p.id ORDER BY accepting_votes DESC, p.id DESC
         """,
-        {"today": poll_today()},
+        {"today": poll_today(), "admin_active": admin_active, "voter_id": voter["id"] if voter else None},
     ).fetchall()
-    return render_template("admin.html", polls=polls, admin_profile=admin_voter())
+    return render_template("admin.html", polls=polls, voter=voter, admin_active=admin_active)
 
 
 @app.route("/admin/nickname", methods=["GET", "POST"])
@@ -596,12 +644,13 @@ def poll_form_error(form, labels):
 @app.post("/admin/polls")
 @app.route("/polls/new", methods=["GET", "POST"])
 def create_poll():
+    source = "dashboard" if request.args.get("source") == "dashboard" else None
     voter = current_voter()
     if not is_admin() and not (voter and voter["registered"]):
         flash("请先登录后创建投票。", "error")
         return redirect(url_for("voter_account", action="login"), code=303)
     if request.method == "GET":
-        return render_template("poll_editor.html", form=None, poll=None)
+        return render_template("poll_editor.html", form=None, poll=None, source=source)
 
     form = poll_form()
     labels = option_lines(form["options"])
@@ -614,7 +663,7 @@ def create_poll():
         error = "请输入有效的截止日期。"
     if error:
         flash(error, "error")
-        return render_template("poll_editor.html", form=form, poll=None), 422
+        return render_template("poll_editor.html", form=form, poll=None, source=source), 422
     db = database()
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -623,19 +672,27 @@ def create_poll():
             abort(403, "请先登录后创建投票。")
         creator_id = voter["id"] if voter and voter["registered"] else None
         poll_id = db.execute(
-            "INSERT INTO polls (title, description, mode, creator_id, deadline) VALUES (?, ?, ?, ?, ?)",
-            (form["title"], form["description"], form["mode"], creator_id, deadline),
-        ).lastrowid
+            """
+            UPDATE poll_sequence
+            SET last_id = MAX(last_id, (SELECT COALESCE(MAX(id), 0) FROM polls)) + 1
+            WHERE id = 1 RETURNING last_id
+            """
+        ).fetchone()["last_id"]
+        db.execute(
+            "INSERT INTO polls (id, title, description, mode, creator_id, deadline) VALUES (?, ?, ?, ?, ?, ?)",
+            (poll_id, form["title"], form["description"], form["mode"], creator_id, deadline),
+        )
         db.executemany(
             "INSERT INTO options (poll_id, label) VALUES (?, ?)",
             ((poll_id, label) for label in labels),
         )
     flash("投票已发布。")
-    return redirect(url_for("index", poll_id=poll_id), code=303)
+    return redirect(url_for("admin") if source else url_for("index", poll_id=poll_id), code=303)
 
 
 @app.route("/polls/<int:poll_id>/edit", methods=["GET", "POST"])
 def edit_poll(poll_id):
+    source = "dashboard" if request.args.get("source") == "dashboard" else None
     db = database()
     with db:
         if request.method == "POST":
@@ -646,10 +703,10 @@ def edit_poll(poll_id):
         if not poll["accepting_votes"]:
             if request.method == "POST":
                 abort(403, "已结束的投票只能调整截止日期。")
-            return render_template("poll_editor.html", poll=poll)
+            return render_template("poll_editor.html", poll=poll, source=source)
         options = db.execute("SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll_id,)).fetchall()
         if request.method == "GET":
-            return render_template("poll_editor.html", poll=poll, form=poll, options=options)
+            return render_template("poll_editor.html", poll=poll, form=poll, options=options, source=source)
 
         form = poll_form()
         labels = [request.form.get(f"option_{option['id']}", "").strip() for option in options]
@@ -658,7 +715,7 @@ def edit_poll(poll_id):
         if error:
             flash(error, "error")
             options = [{"id": option["id"], "label": label} for option, label in zip(options, labels)]
-            return render_template("poll_editor.html", poll=poll, form=form, options=options), 422
+            return render_template("poll_editor.html", poll=poll, form=form, options=options, source=source), 422
 
         db.execute(
             "UPDATE polls SET title = ?, description = ? WHERE id = ?",
@@ -674,7 +731,7 @@ def edit_poll(poll_id):
             ((poll_id, label) for label in new_labels),
         )
     flash("投票详情已更新。")
-    return redirect(url_for("index", poll_id=poll_id), code=303)
+    return redirect(url_for("admin") if source else url_for("index", poll_id=poll_id), code=303)
 
 
 @app.post("/polls/<int:poll_id>/deadline")
@@ -691,7 +748,67 @@ def change_deadline(poll_id):
             abort(400, "请输入有效的截止日期。")
         db.execute("UPDATE polls SET deadline = ? WHERE id = ?", (deadline, poll_id))
     flash("截止日期已更新。")
-    return redirect(url_for("index", poll_id=poll_id), code=303)
+    target = url_for("admin") if request.args.get("source") == "dashboard" else url_for("index", poll_id=poll_id)
+    return redirect(target, code=303)
+
+
+@app.post("/admin/polls/manage")
+def manage_polls():
+    command = request.form.get("operation", "")
+    operation, _, poll_id = command.partition(":")
+    if operation not in ("open", "close", "delete", "confirm-delete"):
+        abort(400, "投票操作无效。")
+    selected = [poll_id] if poll_id else request.form.getlist("poll_id")
+    if not selected:
+        flash("请先选择需要操作的投票。", "error")
+        return redirect(url_for("admin"), code=303)
+    if any(not item.isascii() or not item.isdecimal() or len(item) > 19 for item in selected):
+        abort(400, "投票操作无效。")
+    ids = tuple(dict.fromkeys(int(item) for item in selected))
+    if any(poll_id < 1 or poll_id > 2**63 - 1 for poll_id in ids):
+        abort(400, "投票操作无效。")
+
+    db = database()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        voter = current_voter()
+        admin_active = is_admin()
+        if not admin_active and not (voter and voter["registered"]):
+            abort(403, "请先登录。")
+        params = {f"poll_{index}": poll_id for index, poll_id in enumerate(ids)}
+        placeholders = ", ".join(f":{key}" for key in params)
+        polls = db.execute(
+            f"SELECT p.*, {POLL_STATUS} FROM polls AS p WHERE p.id IN ({placeholders}) ORDER BY p.id DESC",
+            {"today": poll_today(), **params},
+        ).fetchall()
+        if len(polls) != len(ids):
+            abort(404)
+        if not admin_active and any(poll["creator_id"] != voter["id"] for poll in polls):
+            abort(403, "你只能管理自己创建的投票。")
+        if operation == "delete":
+            return render_template("confirm_delete.html", polls=polls)
+        if operation == "confirm-delete":
+            db.execute(
+                f"DELETE FROM selections WHERE option_id IN (SELECT id FROM options WHERE poll_id IN ({placeholders}))",
+                params,
+            )
+            db.execute(f"DELETE FROM options WHERE poll_id IN ({placeholders})", params)
+            db.execute(f"DELETE FROM polls WHERE id IN ({placeholders})", params)
+            flash({"message": "已删除 {count} 项投票。", "values": {"count": len(ids)}})
+        else:
+            set_poll_status(db, polls, operation == "open")
+    return redirect(url_for("admin"), code=303)
+
+
+def set_poll_status(db, polls, opening):
+    target = [(opening, poll["id"]) for poll in polls if not poll["deadline_passed"] and poll["is_open"] != opening]
+    db.executemany("UPDATE polls SET is_open = ? WHERE id = ?", target)
+    if target:
+        message = "已开启 {count} 项投票。" if opening else "已关闭 {count} 项投票。"
+        flash({"message": message, "values": {"count": len(target)}})
+    skipped = len(polls) - len(target)
+    if skipped:
+        flash({"message": "{count} 项投票已截止或已处于目标状态，状态未变。", "values": {"count": skipped}})
 
 
 @app.post("/admin/polls/<int:poll_id>/status")
@@ -704,19 +821,14 @@ def change_status(poll_id):
     db = database()
     with db:
         db.execute("BEGIN IMMEDIATE")
-        poll = poll_with_status(db, poll_id)
-        if poll["deadline_passed"]:
-            flash("请先调整截止日期。", "error")
-            return redirect(url_for("admin"), code=303)
-        db.execute("UPDATE polls SET is_open = ? WHERE id = ?", (status == "open", poll_id))
-    flash("投票已重新开放。" if status == "open" else "投票已结束。")
+        set_poll_status(db, [poll_with_status(db, poll_id)], status == "open")
     return redirect(url_for("admin"), code=303)
 
 
 @app.get("/admin/users")
 def admin_users():
     if not is_admin():
-        return redirect(url_for("admin"), code=303)
+        abort(403, "请先登录管理员账户。")
     voters = database().execute(
         """
         SELECT id, nickname, password_hash IS NOT NULL AS registered
