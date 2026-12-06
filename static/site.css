@@ -254,7 +254,7 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .editor { max-width: 640px; margin-inline: auto; }
 .editor fieldset.stack { margin: 0; }
 .editor fieldset legend { margin-bottom: 0; }
-#load-scope[hidden] { display: none; }
+#load-scope[hidden], #aa-copy-text[hidden] { display: none; }
 .split-weights { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .split-weights summary { cursor: pointer; font-weight: 650; }
 .split-weights > p { margin-block: 8px 12px; }
@@ -270,3 +270,4 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .split-results { list-style: none; padding: 0; }
 .split-results li { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .split-results strong { text-align: right; }
+.split-results + .stack .button { justify-self: start; }

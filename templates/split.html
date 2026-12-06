@@ -68,10 +68,16 @@
             <li class="split-row"><span>{{ person.nickname }}</span><strong>{{ amount }}</strong></li>
             {% endfor %}
         </ul>
-        {% set export -%}
+        {% set copy_text -%}
             {% for person, amount in results %}{{ person.nickname }}：{{ amount }}{{ '\n' }}{% endfor %}
         {%- endset %}
-        <a class="button secondary-button" href="data:text/plain;charset=utf-8,{{ export | urlencode }}" download="aa.txt">导出结果</a>
+        <div class="stack">
+            <button class="button secondary-button" type="button"
+                    data-copy-target="aa-copy-text" data-copy-success="结果已复制。">复制结果</button>
+            <textarea id="aa-copy-text" rows="4" aria-label="均摊结果文本" readonly hidden>{{ copy_text }}</textarea>
+            <p id="copy-status" class="muted small" role="status"></p>
+        </div>
+        <script src="{{ url_for('static', filename='copy-text.js') }}" defer></script>
         {% elif poll and not participants %}
         <p class="muted">当前范围暂无参与者。</p>
         {% else %}
