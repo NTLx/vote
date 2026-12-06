@@ -4,8 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="一起投票是源码公开、可自托管的投票与 AA 工具。支持单选、多选、截止日期、公开结果和加权均摊。">
-  <title>一起投票 · 投票与 AA 工具</title>
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6ee">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121914">
+  <meta name="description" content="一起投票是源码公开、可自托管的投票与 AA 工具。支持单选、多选、截止日期、公开结果和加权均摊。"
+        data-en-content="Vote Together is a self-hosted polling and bill-splitting tool with single- and multiple-choice polls, deadlines, public results, and weighted shares.">
+  <title data-en="Vote Together · Polls and bill splitting">一起投票 · 投票与 AA 工具</title>
   <style>
     :root {
       color-scheme: light;
@@ -122,6 +125,17 @@
     .button:not(:disabled):hover { transform: translateY(-2px); border-color: var(--accent); }
     .button.primary { border-color: var(--primary); color: var(--primary-fg); background: var(--primary); }
     .button.primary:not(:disabled):hover { background: var(--primary-hover); }
+    .header-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+    .icon-button { width: 44px; padding: 0; color: var(--muted); }
+    .icon-button:hover { color: var(--accent); }
+    .github-mark {
+      display: block;
+      width: 19px;
+      height: 19px;
+      background: currentColor;
+      mask: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAASYAAAEgCAYAAAAZnd7HAAAACXBIWXMAACE4AAAhOAFFljFgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAABTSSURBVHgB7d27lhxHcsbxP7gy5BE0ZTHhyQPWo7dJjx5BTx6aT0DoCaboySPWktlDTx5AS2etHlqSLIBPUIUnAPgEow7WFNAznMH0pS6RGd/vnMAMsJfTXZUVlRmZlfUAkV7axsMbPz+/+v3hzr8Nhn/7lO6W399fxdud37sbPyW4B0gkaRtPrn4+vvo5hBeWmN5c/fyNPll1O/8mASgx1cl6MpmPCWj4vXRD0rL4lY8JSyqjxFQH6wVl6kpC+7qZrC5Qz6p4SkxlyvTJ6Nurn/fVeqIZEtUvVz87pChKTGWwxLPaxt/ok5IS0WEsOV3QJ6oLxD0lJr8yHxNRRsZiw7xXfExSGvaJ3CNv42wb7TYuFbPES/reqHqhIjsSSkZeYr2Np4gEZXfn59vYUNaFGyVa+iT1BJEA8jZ+2sY7yrpQI8drNNSTCg0zahvKuiAV18NuJmtirRGTCllCOkO9oxpjg2ZKpTAJDdeiREvfGxZxywqla8q6sBRKUFIpS0gbyrqQFNNEixKULCyhHpLi9mhRgpKZWVHbakilXCSK5aJFCUomplk2xbHRolk8mYA9pmCNq4SLQOE31mgdlIxAhW3FFHGGyBFUR1JMHS2qP8kBMhq2KeaLNRreySdYL8n25imlQSvqiRb1nuQWVtzWbJti6dig3pOgXpLCX9gN0vbqCu0vxJW38d/b+AoRP/55G9/Q95zshZ/akzwIzbgpSomWoLWnaD2mRN9L0r7OUgK7iQ5t9VekSs9QgVtRbrQEKoxH6THZ0O0/6MfvIiUaek+/07/As2q1J6ZEPwWroZvUIMzQrubEZM+5WT3pXxGpS6Zv3/9HpbN2tb4i/IdtvECkbt02vr76WZXPqM8ZSkoSQ6J/7111pYqahnI2/v5PtGpWYrEJnX+7+r2aulMtiSnR15O+QSSmfPWziuRUQ2JK9DNvKnJLdJn+eviFwpVe/LaZCXsINyEiA1vnZEXxYmfsSk5Mw7a3DxGRmyw5fUehM3alJqZM31NSUhK5W0ehywlKXC7wDPWURPaRKHTzudJ6TJaUzhGRQ3QU1nMqKTEpKYkcr6Og5FRKYlJSEjldRyHJqYTEZLNvrxGRMXQUkJy8F7+HJQEiMo5EAQVxzz2mhF5nIzIV14swvSamhJKSyNQu6JOTOx6flUsoKYnMIeH02TqPiUkP5IrM58nVT1e7EnhLTPbSAO3PLTKvTP+Sg//FCU81Jtt5skFElmL1pgsc8JKYrJf0EhFZks3Q/RUHa5w8JKZEv4BSD+WKLK+jT06LLiNYeoFlQjsFiHiStrFmYUsXv+0AfIWIeDLMii82U7fkUE7FbhHfFiuGL5WYMnoGTsS7xYrhS9SYEg7GsCJyL6v9LnKtLlFjsmUBTxCREiT6BPUPZjR3j8nqShkRKYm93TozozlrTGkbLeWy8Xa389Okq58P+Xhnkbjec72dDGuB0tVPGymU2kY6ZlzfNGdisqSUKNf33L+9rzW6JzvxGA1ba2X7Gf169dOi4/6LtvQnHF7Rv6uuGjaEuyw4Wo6XtrGiT2rvmP6zKqYJO3cv6JPLKb2e0tvAcyqRKOvA3xZrxpPpk1Qp3z1yDMkoM54XMNvnn+qYJCrQUtaBvy0y47O77oo6jk9tsWG6Ym8GLguPDYU7o6wDflu0TC/Tn+wSjketMfSO5qgJ1jCkX1GoRFkH+q54xXwySlBzhyWJhnlnyzaUfcyG41bkDGNLWQf6rlii2JfREG+OWLNMvaT0OtMQPzGRqZYLrKjnsZMld/Vb0Q+HE8vaXZPT3fJvd3nI9btquvFzKRfb+JHlzmvpywZ2TXJ9TJGYEnW95eQLlt00K9EPNZ4xviG52Dqct1xfQNqxX/I5ReJj8kpX8eXOv49d77HvYgnpBctKlL3YeFe3jUcUwHpK3rqcx4anV5OvOK1o2tKfGxua2h07UQZLTvZ5G/pehp2TY89lwg8vbXyMaHAuUdYBvS82+JLYr/ZkCcwu4uEZp9oelbHvk+kvCDtH9yXspXtIt9nnPJYS7gvhx97NvIbHBm0N4Gbx1BrGhj4RzTHd7ZF9b/v+dhx2j43Xlco3P2fpscapFWUdyH2iwa+Gj6uSa+sRncqOhw3/PCfpc8q6FvaJjEMtZR3EfWKFyDRqWTKwGxtGMtZ+TCvqmYXb1SEyjSVneqeSGanXNFZiOkNEDtFRp1FywRiJyT5Iok4dInKIzAglkFMTU0J1GBG57uRe06mJ6Rn19pZMh8g0OuqVOLHDckpiSqi3JCK3O6nXdEpiKumxBhGZV+KEjsspiekHRETu9owjHZuYVqi3JHKKRP0yR65rOjYxRVm3lBCRUxyVK45JTCt0wYqcKsrzjZkjek3HJKajx40i8kGkB68P7jUdmpgSTp8gnkhCZBqRElPmwO97aGKK9kxcQmQaXxLLQftiHZKYEvEWVGqfI5lKtLZly4v2/s6HJKZMPAmRaUTbaXTYDnkvhySmiFubJETGd/O1VlHsvSh738SUiXmRPkZkfFH3Zc/smUf2TUxRlwgkVGeS8UVNTGa1z3/pkB5TVJEbkUwjck98r+HcPolpRexaixKTjC1ym9qrCL5PYvqW2KJ/fxlXQje7p5zIstulQnUmGc2Kstr+FHHvm3vv6zGdnNkqsUJkHOqB90nppF7jS8rKxFNEi3pMMh5rS9amSmj7U8aaEw5gKV9yqrAuZ0JkXNZbsLZV0rUwxbV15w3/U0O5jPyI3pQi43tD37YiO3o4t6asDDx2rBGZ1oayromx4wVHaGHRD71ktGgIJ9NLxB7SveNAGVj6Qy8ZK0TmYfsUlXRtjB35toNyV40p8jKBbhvniMzDhjMXxHVrnemuxBT5WZ6vEZlX5EL43uu6Ii8TWCOyjHPKulbGjL3WCT518EGXioTIMuzijFoIzzcPxm1DuUxM52jNkizn/Tb+Tkx71bRfU1a2VW9JahG117RhjwNTypcZM9aI+GCzdKVcN2PGtTrTzaFc1H1ifkbEh3NiupZ7biamTDwdsdeRiC/2HN0F8XwyMf2NeKI/TCn+RGyTefcvD278h/fuLFehR2g2TvyJdi3arOQXw192e0zWlYqWlH5BSUl8ilb3tNyThr/sJqZEPK8Q8Sli2/xQZ9pNTJl4lJjEqwv64U0kefhlNzFFe3DXhnHRTryUJdpwLg2/RB7Kqbck3kVrox86R8Os3LAUPhLNxol3wxtVIk1K2czc+6HHFG3Fty1i6xDxzUoNb4gl2R9DYoq2TCDayZZy/Uosf3SSovaYop1sKdcFsST7Y0hM0Wbk1GOSUkRrq1/aHxGHchHH7VIua68dcYQdyikpSWkitdk/OkkRe0y/IVKWt8SR7I/PiLewskOkLOGWDERMTBrKSWk6YvkjMUVbw6Tn46Q0HbGE7DF1iJSlI5aH6jGJlCFSu30YrcfUIVKmSInpS0tMnxOHektSqlBtN9pQTolJShWp7abPEBFxJuKsnIj4ph6TiPijxCQi7mgoJyLePIzWY4q2mFSkREpMIoVIBKLEJFKGUG3X3it3SSwPEClPqOs04qxcQqQsiWCUmET8SwSjxCTiXyKYiIkp2ss9pXzh2qwlpo5YEiJlifZC2i5ijynaSZbyJYKJWmPSeiYphbXVRDCWmCJunpYRKUMmnk6JScS3TECWmCK9fnigOpOUImJb/T3qfkwZ1ZnEP2ujmXjeRVwuMMiI+JaJ6W3UGpPJiPj2LTG9j5yYniHi21Nieh95KBd1/C5lsKQUtQ7aRU5MJuodSfyLOowz723TNMvK74jJhrGP0Bt6xZe0jZa4vhhqTFEvTEvKK0R8ycT1Rz4a1jF1xBW5yyw+nRHXG/tjSEy/EVdGRXDxw+qeibh+tz+GxBS9xhL5DiW+/EBs13pMb4gto16TLC+jdtjZH0pMH6nXJEtTG7xR77bZqUuFek2yGKstlXStTBV/WlTaOv6wc8UGkWW0lHWtTBEf1lPubnui4ZzG+LKMFXpJhvmQg3YTU8QN426zRns1yXwSqi0NPixbUo/pz9I2niMyD0tKCTEXt/1joqzx6NSREJnWirKuianjzhd7vnP4YZeK14hMJ6GC925c20jg5p7fGs59ZNn7J0SmcYZ65buu5Z6biSnyM3O3sVpTRmRc9tjJCtn1ydyjRV5/jhbd2WQ8ibLa/1zxyU0btQL89tggcrqE6kp3ReIer518UG+hepOcwm76urZujz9NNN32wstfkdtYvekMkePYje0Jcpu9Jt1UZ/p0PEPkMGeU1cbnjr1eCqI60/2REdnPGWW17SUisacNLP5hPYctBlO3XO5zRlnteom4dSHzbTUmozrTp1mvcoOSk9ztbBsNcp+Dck2mrKy7VFjP6Rki160pqx0vGZkD6bm5/UO7EYgZetKltNul484X7f6Fu/3LNr5C9vHN1U8NgeNK2/gfNLw/xD+28V8cKFNW9vUQtlZFm8zFk9EI45hYcYSHOthHRYuerYvkjLLap6c4+iZ+DlwqDg5L6CukZgnVk06JDSfIwKXi6NDQrk62UlmjidNixQk0nDs9WrRSvBYJ9ZLGisSJXgCXipNjjWpPJbPN3XSTHideMYIMXCpGiRbVnkqT0XYlY8eKkehOMW60aHjnXUbDtqna/mga4FIxeqzR8M6bhB4pmbrNj0ZboUx/shKypIx6SHNEZg8P2N8Gn8OPjn4HvPfb+P3q3z6nv9AtoZb0iMDFNn7kjjeSyiQy/SLJjEyt28YjRuZlZ0urd728+jz7rBFK9MW2lwt+5kOjvfrMCZmCtZszVDudO1ZMZOkTaUsXTlmwmChvNfsa3c3HYO3GdoHYUNb5rykSE2mAywXCEmJmPInyElSLktShEkpGXmLNhJYqgk9VJ1pR5nu+LFGv0XDvJmufmf5RoJayzmntkZjYOTDnFxpllegnJMq/o9oCwDV93S3SfkCJPjlbItIiSL+x4UCHzMoNMvO+mdZmqRqmZ/WrH6iDzVC+uYq3O7+/p0yWbNNVPN75ux6QLsP39B2ayVlimivbvmA+Db7vPGPcuUq8mBMampUaLTPKzPfF5n5VUoPvE31s2FCn9B6GHigvL1bMbMO8X3DNfDNSDb5P9qFxTj3Dnoayjn3kaFlAZrkvbL2oDdPOStVydz6nPg1lnYOosWIhG3wcgDXTJCgv3+/YOKdeDWWdi2jRsqCMrwOxYlwPKbfoeuurlyujmpPfWLGwDb4OyBnjssJ7ac9U1VDo3teGss5NhGhxIOPvwIz9ZtznMMvnHiMiJSWT0FICb7HCiQ3+Ds7YSwxK2J2gJeYjKhn/5yZKtDiS8XmAxuw5eK832WdLxHWO33MTKVY447FH0TCuDLN87kOjRQ/z6lVjPtqhOwl/DeMd41+wDXDpKFqUlAYNvs5NtMg41eDvYK0Z3znM8tnvixYlpV3qNdV1nY3Gax1m7Fkq+/9bepuNFiWl25Q0g1pTJJzzsjf4bjSML7FcEn6NktJd1GuaPxoKscHXgbOGOsXansT8yekl2ofoPg3Lt7ko0VKQhL+71tiLLne/61zDugbZh96DOF+sKEyDrwO4YVoNTPbZW/QSgkPZ+fbS9mqNNYXytg9zZlqZ8Yd2p76yKqoVvtpebdFScJ0z4+tgbpjHitMTlH3WjBxLRfBpY0XhvG1NkZmPzVCes1+SGja/s1qYekjjsOPpqe3VEhsmdsxbUg5lF5l9ES+vFbrYxtfMz47D8HaPXe/p32DSIWOzJP8TMqaO/vrpqIBdkJ4yfkYiSPhqdzXEisp4WpG7QaJQnWm8WFOpDX4OckYiKGEfrRKipeKnDRJ+7mAbJAI9OzdOZCqX8XOwp1oNLn54fHaztGgIwssSgqmeoRM/Ej7aWqkR4W0712zwceBfIrXz0M5KjJaAu1gk/Ozd9BSpmZd2VlpkgvKyvmmKLXjFD2/PbJYQDcF5mTUJN5YOREsGDos18gcvxXA9vlCnc3y0rxKiRRNC13i5q2kJQX3O8dG2SkhKCbnG04sMniE1afDRrjyH1Vm9PGjPZ/hhT9l7eWr5HCUnieXf6Xe5kDsk/Dy2ouRUhwYf7clrNMherEvpJTmdIaVr8NGWlJQqsMLPydNsXdka/LQlT/ECOcoKPyexRTMWpWrw0468hB7FOlGDrxN6hpSmwVcbWjpsMbHWKo2gwdeJbalwi9GKNfhqP0pKFWnwd5JblKBK0OCv7SgpVaTB5wlv6QvkiWlZo7KV6Ru0NfAhGny2GyWlijT4bwCWpGwrlTEagi2dGJLR7hKKjOyrwXebUVK64Z8oT0O/OnyNT0/4mEyMraYd3h339ur37o7/baJvQI/5+A463eXkFNbu7ImK98gsrEcS+dU8GdlXQ1nndqw4p9Abm6dn5Q71ioreCCoysp/pJ2aK7CmVnJjM0E3tEJHBjxQ+W1x6YjIdSk4iA0tKDYWrITGZbht/pR/eiURkQ7bvqeSh3FoSk7ET8x39HUMkko5+1HBOJWpKTIOGftMrkQiGOmtVm7zVmJiMbefwCNWdpG4281ZlfbXWxGQ6+pOmupPUyEYFKypdOFlzYjIdqjtJXTr6G27Vm7zVnpgGDVpSIOW7oG/HF1QuSmIyF/Qn9WdEymNDtzA310iJyXT043LN2kkpOgIM3W6KlpgGmrWTEvydfuHwBcFETUymo09OKoyLN8Ni4ecE3a4kcmIaNKj3JH7Y8pZHBF/mosTU6+gbg9WetKGWLKGj7yVZhG+DSkzXWe3JxvSauZM5DbUkLQa+osT0Zx39zN13aHgn07qgn3ELW0u6ixLT3Yaxvg3vOkTGY0loWJd0gciREv2WEp72c87Ivhr8nDcrF+gFEzKqhJ8E9QTZ14rlz9eG6d87KMEl+oa2VCN/hxwis2xCyojMKLNMgtLszWFs6DT3q742KCHJwjLzDvEyciir7SghSUiJ6RPUa+QYGSUkCS7RJ6iWcRv/O1RAPcUUvSYlJCnSir6XM0ZS0kzc6cY6Fw2a9pcKZPpe1DFF2BYlpbFYMnnJ8b2j5yghSYWsUa/YbzZPd+bprNhvqG3nwIaAGZnNA2RJib7BW2/o8dW/2eMKb+kfVbhAz1BNLW/jKR+Pv+m28Rv9u9ouEBEREREREZH7/D+s7xDalcpPQwAAAABJRU5ErkJggg==") center / contain no-repeat;
+    }
+    .language-button { min-width: 52px; padding-inline: 9px; }
     .arrow { transition: transform .3s var(--ease); }
     .button:hover .arrow { transform: translateX(3px); }
 
@@ -136,6 +150,7 @@
     .eyebrow { color: var(--accent); font-size: .87rem; font-weight: 750; margin-bottom: 20px; }
     h1 { font-size: clamp(2.55rem, 5.75vw, 5.2rem); letter-spacing: -.075em; font-weight: 850; }
     h1 span { display: block; color: var(--accent); }
+    h1 .hero-first { color: var(--ink); }
     .lead { margin-top: 25px; max-width: 34rem; color: var(--muted); font-size: clamp(1rem, 1.75vw, 1.16rem); line-height: 1.85; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
     .hero-actions .button { padding-inline: 19px; min-height: 49px; }
@@ -300,7 +315,6 @@
     code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
     .site-footer { border-top: 1px solid var(--border); }
     .footer-content { padding-block: 23px; flex-wrap: wrap; color: var(--muted); font-size: .87rem; }
-    .footer-content a { color: var(--accent); }
     .visually-hidden { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
 
     @media (max-width: 900px) {
@@ -308,10 +322,11 @@
       h1 { font-size: clamp(2.4rem, 5.8vw, 4rem); }
     }
     @media (max-width: 700px) {
-      .header-content { gap: 6px 12px; flex-wrap: wrap; padding-block: 8px; min-height: 62px; }
-      .top-nav { gap: 7px 14px; }
-      .top-nav a { font-size: .82rem; min-height: 40px; }
-      .top-nav .external { display: none; }
+      html { scroll-padding-top: 120px; }
+      .header-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; padding-block: 8px; }
+      .top-nav { grid-column: 1 / -1; grid-row: 2; gap: 7px 18px; }
+      .top-nav a { font-size: .87rem; min-height: 36px; }
+      .header-tools { grid-column: 2; grid-row: 1; }
       .hero, .columns { grid-template-columns: minmax(0, 1fr); }
       .hero { gap: 33px; padding-top: 48px; }
       .hero h1 { font-size: clamp(2.6rem, 10vw, 4.4rem); }
@@ -321,6 +336,7 @@
       .feature h3 { padding-top: 2px; }
       .feature p { margin: 0; }
     }
+    html[lang="en"] .hero h1 { font-size: clamp(2.1rem, 4.55vw, 4rem); letter-spacing: -.06em; }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -335,55 +351,67 @@
   </style>
 </head>
 <body>
-  <a href="#main" class="skip button">跳到正文</a>
+  <a href="#main" class="skip button" data-en="Skip to content">跳到正文</a>
   <header class="site-header">
     <div class="container header-content">
-      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">✓</span>一起投票</a>
-      <nav class="top-nav" aria-label="主导航">
-        <a href="#features">功能</a>
-        <a href="#guide">使用说明</a>
-        <a href="#deploy">部署</a>
-        <a class="external" href="https://github.com/NTLx/vote">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="brand" href="#main">
+        <span class="brand-mark" aria-hidden="true">✓</span><span data-en="Vote Together">一起投票</span>
+      </a>
+      <nav class="top-nav" aria-label="主导航" data-en-aria-label="Main navigation">
+        <a href="#features" data-en="Features">功能</a>
+        <a href="#guide" data-en="User guide">使用说明</a>
+        <a href="#deploy" data-en="Deploy">部署</a>
       </nav>
+      <div class="header-tools">
+        <a class="button icon-button" href="https://github.com/NTLx/vote"
+           aria-label="GitHub 项目主页" data-en-aria-label="GitHub repository"
+           title="GitHub 项目主页" data-en-title="GitHub repository">
+          <span class="github-mark" aria-hidden="true"></span>
+        </a>
+        <button class="button language-button" id="language-toggle" type="button"
+                aria-label="切换到英文" data-en-aria-label="Switch to Simplified Chinese"
+                title="切换到英文" data-en-title="Switch to Simplified Chinese"
+                disabled><span lang="en" data-en-lang="zh-CN" data-en="中文">EN</span></button>
+      </div>
     </div>
   </header>
 
   <main id="main">
     <section class="container hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow">源码公开 · 可自行部署</p>
-        <h1 id="hero-title">一起投票，<span>一起做决定。</span></h1>
-        <p class="lead">选个聚餐地点、敲定活动时间，或在活动结束后分摊费用。在同一个地方发起投票、看结果，再用 AA 计算器算清每人份额。</p>
+        <p class="eyebrow" data-en="Public source · Self-hosted">源码公开 · 可自行部署</p>
+        <h1 id="hero-title"><span class="hero-first" data-en="Vote together.">一起投票，</span><span data-en="Decide together.">一起做决定。</span></h1>
+        <p class="lead" data-en="Pick a dinner spot, settle on a time, or split the cost after an event. Run a poll, share the results, and calculate everyone’s share in one place.">选个聚餐地点、敲定活动时间，或在活动结束后分摊费用。在同一个地方发起投票、看结果，再用 AA 计算器算清每人份额。</p>
         <div class="hero-actions">
-          <a class="button primary" href="#guide">查看使用说明 <span class="arrow" aria-hidden="true">→</span></a>
-          <a class="button" href="#deploy">部署到自己的服务器</a>
+          <a class="button primary" href="#guide"><span data-en="Read the user guide">查看使用说明</span><span class="arrow" aria-hidden="true">→</span></a>
+          <a class="button" href="#deploy" data-en="Deploy on your server">部署到自己的服务器</a>
         </div>
       </div>
-      <div class="demo-stage" aria-label="投票演示">
-        <div class="demo-caption">交互演示 <span>示例投票，可反复改票</span></div>
+      <div class="demo-stage" aria-label="投票演示" data-en-aria-label="Voting demo">
+        <div class="demo-caption"><strong data-en="Interactive demo">交互演示</strong><span data-en="Sample poll · Try changing your vote">示例投票，可反复改票</span></div>
         <section class="ballot" aria-labelledby="demo-heading">
           <div class="ballot-head">
-            <h2 id="demo-heading">周末去哪儿？</h2>
-            <span class="pill">单选 · 进行中</span>
+            <h2 id="demo-heading" data-en="What shall we do this weekend?">周末去哪儿？</h2>
+            <span class="pill" data-en="Single choice · Open">单选 · 进行中</span>
           </div>
           <form id="demo-form">
             <fieldset>
-              <legend><span id="demo-total">6</span> 人参与</legend>
-              <label class="choice" data-voters="小林、晓晓、阿澈" data-count="3">
+              <legend id="demo-total">6 人参与</legend>
+              <label class="choice" data-voters="小林、晓晓、阿澈" data-voters-en="Xiaolin, Xiaoxiao, Ache" data-count="3">
                 <input type="radio" name="destination" value="park" required>
-                <span class="choice-title">公园野餐</span><span class="choice-count">3 票</span>
+                <span class="choice-title" data-en="Picnic in the park">公园野餐</span><span class="choice-count">3 票</span>
                 <span class="choice-meter" aria-hidden="true"><span style="--share:50"></span></span>
                 <span class="choice-names">小林、晓晓、阿澈</span>
               </label>
-              <label class="choice" data-voters="小郭、阿宁" data-count="2">
+              <label class="choice" data-voters="小郭、阿宁" data-voters-en="Xiaoguo, Aning" data-count="2">
                 <input type="radio" name="destination" value="hike">
-                <span class="choice-title">近郊徒步</span><span class="choice-count">2 票</span>
+                <span class="choice-title" data-en="A hike nearby">近郊徒步</span><span class="choice-count">2 票</span>
                 <span class="choice-meter" aria-hidden="true"><span style="--share:33.333"></span></span>
                 <span class="choice-names">小郭、阿宁</span>
               </label>
-              <label class="choice" data-voters="佳佳" data-count="1">
+              <label class="choice" data-voters="佳佳" data-voters-en="Jiajia" data-count="1">
                 <input type="radio" name="destination" value="games">
-                <span class="choice-title">桌游聚会</span><span class="choice-count">1 票</span>
+                <span class="choice-title" data-en="Board game meetup">桌游聚会</span><span class="choice-count">1 票</span>
                 <span class="choice-meter" aria-hidden="true"><span style="--share:16.667"></span></span>
                 <span class="choice-names">佳佳</span>
               </label>
@@ -399,23 +427,23 @@
 
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="container">
-        <h2 id="features-title">投票和分账，一处搞定</h2>
-        <p class="section-intro">适合朋友聚会、小团队和社区。分享投票链接，大家就能查看选项、投票进展和结果。</p>
+        <h2 id="features-title" data-en="Polls and bills, in one place">投票和分账，一处搞定</h2>
+        <p class="section-intro" data-en="For get-togethers, small teams, and communities. Share a poll link so everyone can see the options, votes, and results.">适合朋友聚会、小团队和社区。分享投票链接，大家就能查看选项、投票进展和结果。</p>
         <div class="features">
           <article class="feature">
             <div class="feature-mark" aria-hidden="true">✓</div>
-            <h3>单选、多选，公开结果</h3>
-            <p>访客可以直接看票数和昵称。参与投票时注册一个全站唯一的昵称，之后还能改票或撤回。</p>
+            <h3 data-en="Single or multiple choice, with public results">单选、多选，公开结果</h3>
+            <p data-en="Guests can see vote totals and nicknames. Register a unique nickname to vote, change your choices, or withdraw your vote.">访客可以直接看票数和昵称。参与投票时注册一个全站唯一的昵称，之后还能改票或撤回。</p>
           </article>
           <article class="feature">
             <div class="feature-mark" aria-hidden="true">◷</div>
-            <h3>截止日期，随时可调</h3>
-            <p>到期后保留结果，锁定投票和详情编辑。延后截止日期即可恢复；选项改名始终保留原票和排序。</p>
+            <h3 data-en="Flexible deadlines">截止日期，随时可调</h3>
+            <p data-en="When the deadline passes, results stay visible and voting and editing are locked. Extend the deadline to resume. Renaming an option preserves its votes and voter order.">到期后保留结果，锁定投票和详情编辑。延后截止日期即可恢复；选项改名始终保留原票和排序。</p>
           </article>
           <article class="feature">
             <div class="feature-mark" aria-hidden="true">÷</div>
-            <h3>从投票名单直接分账</h3>
-            <p>按整场或单个选项均摊，支持逐人加权和一键复制。金额、权重和结果只在浏览器里计算。</p>
+            <h3 data-en="Split the bill with your voters">从投票名单直接分账</h3>
+            <p data-en="Split among all voters or those who chose one option. Set individual weights and copy the results in one click. The amount, weights, and results stay in your browser.">按整场或单个选项均摊，支持逐人加权和一键复制。金额、权重和结果只在浏览器里计算。</p>
           </article>
         </div>
       </div>
@@ -424,31 +452,31 @@
     <section class="section" id="guide" aria-labelledby="guide-title">
       <div class="container columns">
         <div>
-          <h2 id="guide-title">使用说明</h2>
-          <p class="section-intro">打开你自己部署的站点。访客可以看结果和算 AA，登录后即可创建投票或参与。页头图标依次是 GitHub、帮助、语言切换和管理。点击问号可打开本使用说明。</p>
+          <h2 id="guide-title" data-en="User guide">使用说明</h2>
+          <p class="section-intro" data-en="Open your self-hosted site. Guests can view results and split bills. Sign in to create a poll or vote. The app toolbar contains GitHub, Help, Language, and Management. The question mark opens this guide.">打开你自己部署的站点。访客可以看结果和算 AA，登录后即可创建投票或参与。页头图标依次是 GitHub、帮助、语言切换和管理。点击问号可打开本使用说明。</p>
         </div>
         <div>
           <ol class="guide-list">
             <li class="step">
               <span class="step-number" aria-hidden="true">1</span>
-              <div><h3>注册并发起投票</h3><p>在首页注册昵称和密码。登录后点「创建投票」，填写标题和选项，选择单选或多选，并按需设置截止日期。发布后复制投票页面链接分享。</p></div>
+              <div><h3 data-en="Register and create a poll">注册并发起投票</h3><p data-en="Register with a nickname and password on the home page. Select Create poll, enter a title and options, choose single or multiple choice, and set a deadline if you need one. Publish the poll and share its page link.">在首页注册昵称和密码。登录后点「创建投票」，填写标题和选项，选择单选或多选，并按需设置截止日期。发布后复制投票页面链接分享。</p></div>
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">2</span>
-              <div><h3>参与、改票或编辑</h3><p>打开链接即可查看结果。登录后勾选并保存，结束前可改票或撤回。创建人和管理员可从详情页编辑投票；截止后可点「调整截止日期」延后或清除日期。</p></div>
+              <div><h3 data-en="Vote, change a vote, or edit a poll">参与、改票或编辑</h3><p data-en="Open a poll link to see the results. Sign in, select your options, and save. You can change or withdraw your vote while the poll is open. Creators and administrators can edit a poll or use Change deadline to extend or clear its deadline.">打开链接即可查看结果。登录后勾选并保存，结束前可改票或撤回。创建人和管理员可从详情页编辑投票；截止后可点「调整截止日期」延后或清除日期。</p></div>
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">3</span>
-              <div><h3>用 AA 计算器分账</h3><p>输入整数总额，选择整场投票或某个选项。按整场计算时，多选的参与者只算一次。可按活动小时数设置两位小数的权重，再点「复制结果」，每行得到「昵称：金额」。每人金额向上取整，合计可能略高。</p></div>
+              <div><h3 data-en="Use the bill splitter">用 AA 计算器分账</h3><p data-en="Enter a whole-number total and choose an entire poll or one option. Each person counts once when splitting across the whole poll. Set weights with up to two decimal places, for example by hours attended. Copy the results as one nickname and amount per line. Individual shares round up, so their sum may be higher than the original total.">输入整数总额，选择整场投票或某个选项。按整场计算时，多选的参与者只算一次。可按活动小时数设置两位小数的权重，再点「复制结果」，每行得到「昵称：金额」。每人金额向上取整，合计可能略高。</p></div>
             </li>
           </ol>
           <details class="faq">
-            <summary>截止日期如何生效？</summary>
-            <p>按北京时间，所选日期当天仍可投票。截止后详情和选票锁定。如果投票曾手动结束，调整日期后还需由创建人或管理员重新开放。</p>
+            <summary data-en="How do deadlines work?">截止日期如何生效？</summary>
+            <p data-en="Voting remains open through the selected date in Beijing time. After that, voting and editing are locked. If a poll was closed manually, its creator or an administrator must reopen it after adjusting the deadline.">按北京时间，所选日期当天仍可投票。截止后详情和选票锁定。如果投票曾手动结束，调整日期后还需由创建人或管理员重新开放。</p>
           </details>
           <details class="faq">
-            <summary>齿轮图标能管理什么？</summary>
-            <p>普通用户可管理自己创建的投票，修改自己的昵称和密码。「全部投票」、管理列表和 AA 投票下拉框均把近期活跃的进行中投票排在前面，首页默认打开第一项。勾选多项投票后可批量开启、关闭或删除，删除需确认。管理员还可管理全站投票及其他用户，并重置用户密码。</p>
+            <summary data-en="What can I manage from the gear icon?">齿轮图标能管理什么？</summary>
+            <p data-en="Users can manage the polls they created and change their own nickname and password. All Polls, Management, and the bill splitter show recently active open polls first, and the home page opens the top poll by default. Select multiple polls to open, close, or delete them together. Deletion requires confirmation. Administrators can also manage all polls and user accounts, and reset user passwords.">普通用户可管理自己创建的投票，修改自己的昵称和密码。「全部投票」、管理列表和 AA 投票下拉框均把近期活跃的进行中投票排在前面，首页默认打开第一项。勾选多项投票后可批量开启、关闭或删除，删除需确认。管理员还可管理全站投票及其他用户，并重置用户密码。</p>
           </details>
         </div>
       </div>
@@ -457,15 +485,15 @@
     <section class="section deploy" id="deploy" aria-labelledby="deploy-title">
       <div class="container columns">
         <div>
-          <h2 id="deploy-title">Docker 部署</h2>
-          <p class="section-intro">准备好 Docker Compose，在 Linux 主机上从示例文件开始。SQLite 数据会保存在本地 <code>./data</code> 目录。</p>
-          <p class="deploy-note">首次启动前，在 <code>.env</code> 中设置 <code>ADMIN_PASSWORD</code> 和 <code>SECRET_KEY</code>，两者使用独立的随机值。启动后在本机打开 <code>http://localhost:56789/</code>。</p>
-          <p class="deploy-note">预构建镜像 <code>ghcr.io/ntlx/vote:latest</code> 支持 Linux amd64 和 ARM64。</p>
-          <a class="repo-link" href="https://github.com/NTLx/vote#docker-compose-部署">查看完整部署说明 <span aria-hidden="true">↗</span></a>
+          <h2 id="deploy-title" data-en="Deploy with Docker">Docker 部署</h2>
+          <p class="section-intro"><span data-en="Install Docker Compose on a Linux host and start from the sample configuration. SQLite stores its data in the local">准备好 Docker Compose，在 Linux 主机上从示例文件开始。SQLite 数据会保存在本地</span> <code>./data</code> <span data-en="directory.">目录。</span></p>
+          <p class="deploy-note"><span data-en="Before first launch, open">首次启动前，在</span> <code>.env</code> <span data-en="and set">中设置</span> <code>ADMIN_PASSWORD</code> <span data-en="and">和</span> <code>SECRET_KEY</code><span data-en=" using separate random values. After starting, open ">，两者使用独立的随机值。启动后在本机打开 </span><code>http://localhost:56789/</code><span data-en=" on your machine.">。</span></p>
+          <p class="deploy-note"><span data-en="The prebuilt image">预构建镜像</span> <code>ghcr.io/ntlx/vote:latest</code> <span data-en="supports Linux amd64 and ARM64.">支持 Linux amd64 和 ARM64。</span></p>
+          <a class="repo-link" href="https://github.com/NTLx/vote#docker-compose-部署"><span data-en="Read the full deployment guide">查看完整部署说明</span><span aria-hidden="true">↗</span></a>
         </div>
         <div>
           <div class="terminal">
-            <div class="terminal-head"><span>准备本地配置</span><button class="button" type="button" data-copy="setup">复制命令</button></div>
+            <div class="terminal-head"><span data-en="Prepare local configuration">准备本地配置</span><button class="button" type="button" data-copy="setup" title="复制配置命令" data-en-title="Copy setup commands">复制命令</button></div>
             <pre><code id="setup">git clone https://github.com/NTLx/vote.git
 cd vote
 install -d -m 700 data
@@ -473,7 +501,7 @@ install -m 600 compose.example.yaml compose.yaml
 install -m 600 .env.example .env</code></pre>
           </div>
           <div class="terminal">
-            <div class="terminal-head"><span>配置完成后启动</span><button class="button" type="button" data-copy="start">复制命令</button></div>
+            <div class="terminal-head"><span data-en="Start after configuring">配置完成后启动</span><button class="button" type="button" data-copy="start" title="复制启动命令" data-en-title="Copy startup command">复制命令</button></div>
             <pre><code id="start">docker compose up -d --build --wait</code></pre>
           </div>
           <p id="copy-status" class="visually-hidden" role="status"></p>
@@ -484,62 +512,149 @@ install -m 600 .env.example .env</code></pre>
 
   <footer class="site-footer colophon">
     <div class="container footer-content">
-      <span>一起投票 · 投票与 AA 工具</span>
-      <a href="https://github.com/NTLx/vote">GitHub 项目主页 <span aria-hidden="true">↗</span></a>
+      <span data-en="Vote Together · Polls and bill splitting">一起投票 · 投票与 AA 工具</span>
+      <a class="button icon-button" href="https://github.com/NTLx/vote"
+         aria-label="GitHub 项目主页" data-en-aria-label="GitHub repository"
+         title="GitHub 项目主页" data-en-title="GitHub repository">
+        <span class="github-mark" aria-hidden="true"></span>
+      </a>
     </div>
   </footer>
 
   <script>
+    const translatedText = Array.from(document.querySelectorAll("[data-en]"), element => ({
+      element, chinese: element.textContent, english: element.dataset.en,
+    }));
+    const translatedAttributes = ["title", "aria-label", "content", "lang"].flatMap(name =>
+      Array.from(document.querySelectorAll(`[data-en-${name}]`), element => ({
+        element, name, chinese: element.getAttribute(name), english: element.getAttribute(`data-en-${name}`),
+      })),
+    );
+    const messages = {
+      "zh-CN": {
+        voters: count => `${count} 人参与`,
+        votes: count => `${count} 票`,
+        you: "、你",
+        vote: "试投一票",
+        revote: "确认改票",
+        voted: "已记录你的示例投票。",
+        changed: "已更新你的示例投票。",
+        copy: "复制命令",
+        copied: "已复制",
+        selected: "已选中",
+        copySuccess: "命令已复制到剪贴板。",
+        copyFallback: "命令已选中，可手动复制。",
+      },
+      en: {
+        voters: count => `${count} participants`,
+        votes: count => `${count} ${count === 1 ? "vote" : "votes"}`,
+        you: ", you",
+        vote: "Cast a demo vote",
+        revote: "Update your vote",
+        voted: "Your demo vote is saved.",
+        changed: "Your demo vote was updated.",
+        copy: "Copy command",
+        copied: "Copied",
+        selected: "Selected",
+        copySuccess: "Command copied to the clipboard.",
+        copyFallback: "Command selected. You can copy it manually.",
+      },
+    };
+    const languageToggle = document.getElementById("language-toggle");
+    const languageKey = "ntlx-vote-site-language";
     const form = document.getElementById("demo-form");
     const submit = document.getElementById("demo-submit");
     const demoStatus = document.getElementById("demo-status");
+    const choices = Array.from(form.querySelectorAll(".choice"));
+    const baseVoters = choices.reduce((total, choice) => total + Number(choice.dataset.count), 0);
+    const copyButtons = Array.from(document.querySelectorAll("[data-copy]"));
+    const copyStatus = document.getElementById("copy-status");
+    const timers = new WeakMap();
+    let language = "zh-CN";
     let currentVote = null;
+    let demoMessage = "";
+    let clipboardMessage = "";
 
     function updateDemoButton() {
       submit.disabled = !form.elements.destination.value || form.elements.destination.value === currentVote;
     }
+
+    function renderDemo() {
+      const copy = messages[language];
+      const voters = baseVoters + Number(currentVote !== null);
+      for (const choice of choices) {
+        const selected = choice.querySelector("input").value === currentVote;
+        const count = Number(choice.dataset.count) + Number(selected);
+        const names = language === "en" ? choice.dataset.votersEn : choice.dataset.voters;
+        choice.querySelector(".choice-count").textContent = copy.votes(count);
+        choice.querySelector(".choice-names").textContent = names + (selected ? copy.you : "");
+        choice.querySelector(".choice-meter span").style.setProperty("--share", count / voters * 100);
+      }
+      document.getElementById("demo-total").textContent = copy.voters(voters);
+      submit.textContent = currentVote ? copy.revote : copy.vote;
+      demoStatus.textContent = demoMessage ? copy[demoMessage] : "";
+      updateDemoButton();
+    }
+
+    function renderClipboard() {
+      const copy = messages[language];
+      for (const button of copyButtons) button.textContent = copy[button.dataset.feedback || "copy"];
+      copyStatus.textContent = clipboardMessage ? copy[clipboardMessage] : "";
+    }
+
+    function setLanguage(locale) {
+      language = locale === "en" ? "en" : "zh-CN";
+      document.documentElement.lang = language;
+      const variant = language === "en" ? "english" : "chinese";
+      for (const item of translatedText) item.element.textContent = item[variant];
+      for (const item of translatedAttributes) item.element.setAttribute(item.name, item[variant]);
+      renderDemo();
+      renderClipboard();
+    }
+
+    try {
+      setLanguage(localStorage.getItem(languageKey));
+    } catch {
+      setLanguage("zh-CN");
+    }
+    languageToggle.disabled = false;
+    languageToggle.addEventListener("click", () => {
+      setLanguage(language === "en" ? "zh-CN" : "en");
+      try { localStorage.setItem(languageKey, language); } catch { /* The current page still switches. */ }
+    });
 
     form.addEventListener("change", updateDemoButton);
     form.addEventListener("submit", event => {
       event.preventDefault();
       const selection = form.elements.destination.value;
       if (!selection || selection === currentVote) return;
-      const changed = currentVote !== null;
+      demoMessage = currentVote ? "changed" : "voted";
       currentVote = selection;
-      for (const choice of form.querySelectorAll(".choice")) {
-        const selected = choice.querySelector("input").value === currentVote;
-        const count = Number(choice.dataset.count) + Number(selected);
-        choice.querySelector(".choice-count").textContent = count + " 票";
-        choice.querySelector(".choice-names").textContent = choice.dataset.voters + (selected ? "、你" : "");
-        choice.querySelector(".choice-meter span").style.setProperty("--share", count / 7 * 100);
-      }
-      document.getElementById("demo-total").textContent = 7;
-      submit.textContent = "确认改票";
-      demoStatus.textContent = changed ? "已更新你的示例投票。" : "已记录你的示例投票。";
-      updateDemoButton();
+      renderDemo();
     });
-    updateDemoButton();
 
-    const timers = new WeakMap();
-    for (const button of document.querySelectorAll("[data-copy]")) {
+    for (const button of copyButtons) {
       button.addEventListener("click", async () => {
         const code = document.getElementById(button.dataset.copy);
-        const status = document.getElementById("copy-status");
         try {
           await navigator.clipboard.writeText(code.textContent);
-          button.textContent = "已复制";
-          status.textContent = "命令已复制到剪贴板。";
+          button.dataset.feedback = "copied";
+          clipboardMessage = "copySuccess";
         } catch {
           const range = document.createRange();
           range.selectNodeContents(code);
           const selection = window.getSelection();
           selection.removeAllRanges();
           selection.addRange(range);
-          button.textContent = "已选中";
-          status.textContent = "命令已选中，可手动复制。";
+          button.dataset.feedback = "selected";
+          clipboardMessage = "copyFallback";
         }
+        renderClipboard();
         clearTimeout(timers.get(button));
-        timers.set(button, setTimeout(() => { button.textContent = "复制命令"; }, 1800));
+        timers.set(button, setTimeout(() => {
+          delete button.dataset.feedback;
+          renderClipboard();
+        }, 1800));
       });
     }
 
