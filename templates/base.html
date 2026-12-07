@@ -9,6 +9,7 @@
     {{ site_title(page_title | default(none), custom_title | default(none)) }}
     <script src="{{ url_for('static', filename='language.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+    {% block head %}{% endblock %}
 </head>
 <body>
     <header class="site-header">

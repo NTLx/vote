@@ -145,6 +145,8 @@ def response_headers(response):
     )
     if request.endpoint == "split_bill":
         response.headers["Content-Security-Policy"] += "; connect-src 'self'"
+    if request.endpoint == "scoreboard":
+        response.headers["Content-Security-Policy"] += "; media-src 'self'"
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     return response
@@ -494,6 +496,11 @@ def vote(poll_id):
             mark_polls_active(db, (poll_id,))
     flash("投票已保存。" if choices else "选票已撤回。")
     return redirect(destination, code=303)
+
+
+@app.get("/scoreboard")
+def scoreboard():
+    return render_template("scoreboard.html")
 
 
 @app.get("/aa")

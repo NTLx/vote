@@ -7,6 +7,7 @@
 <nav class="poll-tools heading-actions" {{ lattr('aria-label', '投票工具') }}>
     {% if can_create %}<a class="button primary-button" href="{{ url_for('create_poll') }}">{{ t('创建投票') }}</a>{% endif %}
     <a class="button quiet" href="{{ url_for('split_bill', poll_id=poll_id) }}">{{ t('AA 计算器') }}</a>
+    <a class="button quiet" href="{{ url_for('scoreboard') }}">{{ t('记分牌') }}</a>
 </nav>
 <div class="layout">
     <div class="primary">

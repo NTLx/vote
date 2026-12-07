@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% set page_title = 'AA 计算器' %}
-{% block navigation %}<a class="button quiet" href="{{ url_for('index', poll_id=poll.id if poll else none) }}">{{ t('返回投票') }}</a>{% endblock %}
 {% block content %}
 <div class="page-heading"><h1>{{ t('AA 计算器') }}</h1></div>
 <div class="layout">
