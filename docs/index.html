@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6ee">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121914">
-  <meta name="description" content="一起投票是源码公开、可自托管的投票与 AA 工具。支持单选、多选、截止日期、公开结果和加权均摊。"
-        data-en-content="Vote Together is a self-hosted polling and bill-splitting tool with single- and multiple-choice polls, deadlines, public results, and weighted shares.">
-  <title data-en="Vote Together · Polls and bill splitting">一起投票 · 投票与 AA 工具</title>
+  <meta name="description" content="一起投票是源码公开、可自托管的投票、AA 分账和比赛记分工具。支持公开投票结果、加权均摊，以及带吹哨和局点提示的全屏记分牌。"
+        data-en-content="Vote Together is a self-hosted tool for polls, weighted bill splitting, and match scoring, with a full-screen scoreboard, whistle, and game-point highlights.">
+  <title data-en="Vote Together · Polls, bill splitting, and scorekeeping">一起投票 · 投票、AA 分账与记分牌</title>
   <style>
     :root {
       color-scheme: light;
@@ -233,7 +233,7 @@
     .section { padding-block: var(--space); border-top: 1px solid var(--border); }
     .section h2 { font-size: clamp(2rem, 4.5vw, 3.65rem); letter-spacing: -.06em; }
     .section-intro { margin-top: 15px; color: var(--muted); max-width: 39rem; line-height: 1.8; }
-    .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
+    .features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
     .feature {
       padding: clamp(20px, 3vw, 36px);
       border: 1px solid var(--border);
@@ -320,6 +320,7 @@
     @media (max-width: 900px) {
       .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
       h1 { font-size: clamp(2.4rem, 5.8vw, 4rem); }
+      .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 700px) {
       html { scroll-padding-top: 120px; }
@@ -381,7 +382,7 @@
       <div class="hero-copy">
         <p class="eyebrow" data-en="Public source · Self-hosted">源码公开 · 可自行部署</p>
         <h1 id="hero-title"><span class="hero-first" data-en="Vote together.">一起投票，</span><span data-en="Decide together.">一起做决定。</span></h1>
-        <p class="lead" data-en="Pick a dinner spot, settle on a time, or split the cost after an event. Run a poll, share the results, and calculate everyone’s share in one place.">选个聚餐地点、敲定活动时间，或在活动结束后分摊费用。在同一个地方发起投票、看结果，再用 AA 计算器算清每人份额。</p>
+        <p class="lead" data-en="Pick a time with a poll, keep score during the match, and split court fees afterward. Host the tools together for your group.">投票选时间，开赛后用全屏记分牌记分，结束后用 AA 计算器分摊场地费。三个工具可部署在同一个站点。</p>
         <div class="hero-actions">
           <a class="button primary" href="#guide"><span data-en="Read the user guide">查看使用说明</span><span class="arrow" aria-hidden="true">→</span></a>
           <a class="button" href="#deploy" data-en="Deploy on your server">部署到自己的服务器</a>
@@ -427,8 +428,8 @@
 
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="container">
-        <h2 id="features-title" data-en="Polls and bills, in one place">投票和分账，一处搞定</h2>
-        <p class="section-intro" data-en="For get-togethers, small teams, and communities. Share a poll link so everyone can see the options, votes, and results.">适合朋友聚会、小团队和社区。分享投票链接，大家就能查看选项、投票进展和结果。</p>
+        <h2 id="features-title" data-en="Polls, bill splitting, and scorekeeping">投票、分账与比赛记分</h2>
+        <p class="section-intro" data-en="For get-togethers, small teams, and communities. Guests can open shared poll results, the bill splitter, and the scoreboard.">适合朋友聚会、小团队和社区。访客可以查看分享的投票结果，也可以直接使用 AA 计算器和记分牌。</p>
         <div class="features">
           <article class="feature">
             <div class="feature-mark" aria-hidden="true">✓</div>
@@ -444,6 +445,11 @@
             <div class="feature-mark" aria-hidden="true">÷</div>
             <h3 data-en="Split the bill with your voters">从投票名单直接分账</h3>
             <p data-en="Split among all voters or those who chose one option. Set individual weights and copy the results in one click. The amount, weights, and results stay in your browser.">按整场或单个选项均摊，支持逐人加权和一键复制。金额、权重和结果只在浏览器里计算。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-mark" aria-hidden="true">0:0</div>
+            <h3 data-en="Full-screen scoreboard">全屏比赛记分牌</h3>
+            <p data-en="Tap or swipe to change either score. Blow the whistle at the start of play and use game-point highlights to make the score easier to read across the court.">点按钮或滑动数字即可计分。吹哨后可查看状态，达到局点时数字变亮黄，场上也容易看清。</p>
           </article>
         </div>
       </div>
@@ -471,7 +477,11 @@
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">4</span>
-              <div><h3 data-en="Keep score during a match">用记分牌记录比赛</h3><p data-en="Open Scoreboard next to Bill splitter on the app home page. Use + and − on either side, or swipe up or down on the digits. Select Blow whistle to play a sound and show the whistle status. Adding a point resets that status. Set an optional game point to turn either score yellow when it reaches that number. The leading side has a subtly brighter background. Select Full screen to make the score easier to see across the court.">在应用首页点 AA 计算器旁的「记分牌」。用两侧的「+」「−」或在数字上上下滑动来加减分。点「吹哨」播放声音并显示吹哨状态，加分后状态重置。可填写「局点分数」，达到或超过该分数的数字会变成亮黄色，领先方的数字底板会略微提亮。点「全屏」可放大比分，方便场上查看。</p></div>
+              <div>
+                <h3 data-en="Keep score during a match">用记分牌记录比赛</h3>
+                <p data-en="Open Scoreboard next to Bill splitter on the app home page. Each side starts at 00 and goes up to 99. Use + and − or swipe up on a score to add a point and down to subtract one. The digits flip in the same direction. Select Full screen to enlarge the score and keep the controls available.">在应用首页点 AA 计算器旁的「记分牌」。双方从 00 开始，每队最高 99 分。除点击加减分按钮外，在对应分数上滑可加分，下滑可减分。数字随方向翻页。点「全屏」可放大比分，并保留计分和吹哨控件。</p>
+                <p data-en="Select Blow whistle to play the sound and mark the whistle as blown. A successful point addition resets the status, while subtracting a point preserves it. Optionally set Game point to a whole number from 1 to 99. Scores at or above it turn bright yellow. Both sides use the same neutral background at a tie. Only the leader gets a slightly brighter background. Digits stay easy to read in light and dark modes. Reload the page to start over.">点击「吹哨」播放哨声，状态变为「已吹哨」。成功加一分后恢复「未吹哨」，减分时保留状态。可填 1–99 的整数作为「局点分数」，达到或超过局点的数字会变成亮黄色。平分时两侧底板为同一中性色，只有领先方的底板略微提亮。亮暗主题下，数字都保持清晰醒目。刷新页面后重新开始。</p>
+              </div>
             </li>
           </ol>
           <details class="faq">
@@ -493,6 +503,7 @@
           <p class="section-intro"><span data-en="Install Docker Compose on a Linux host and start from the sample configuration. SQLite stores its data in the local">准备好 Docker Compose，在 Linux 主机上从示例文件开始。SQLite 数据会保存在本地</span> <code>./data</code> <span data-en="directory.">目录。</span></p>
           <p class="deploy-note"><span data-en="Before first launch, open">首次启动前，在</span> <code>.env</code> <span data-en="and set">中设置</span> <code>ADMIN_PASSWORD</code> <span data-en="and">和</span> <code>SECRET_KEY</code><span data-en=" using separate random values. After starting, open ">，两者使用独立的随机值。启动后在本机打开 </span><code>http://localhost:56789/</code><span data-en=" on your machine.">。</span></p>
           <p class="deploy-note"><span data-en="The prebuilt image">预构建镜像</span> <code>ghcr.io/ntlx/vote:latest</code> <span data-en="supports Linux amd64 and ARM64.">支持 Linux amd64 和 ARM64。</span></p>
+          <p class="deploy-note" data-en="To update a source-based deployment, get the latest source, rerun the startup command, and check the container and the app’s /healthz endpoint.">已有源码部署可在更新源码后重新运行启动命令，再检查容器状态和应用的 /healthz 端点。</p>
           <a class="repo-link" href="https://github.com/NTLx/vote#docker-compose-部署"><span data-en="Read the full deployment guide">查看完整部署说明</span><span aria-hidden="true">↗</span></a>
         </div>
         <div>
@@ -516,7 +527,7 @@ install -m 600 .env.example .env</code></pre>
 
   <footer class="site-footer colophon">
     <div class="container footer-content">
-      <span data-en="Vote Together · Polls and bill splitting">一起投票 · 投票与 AA 工具</span>
+      <span data-en="Vote Together · Polls, bill splitting, and scorekeeping">一起投票 · 投票、AA 分账与记分牌</span>
       <a class="button icon-button" href="https://github.com/NTLx/vote"
          aria-label="GitHub 项目主页" data-en-aria-label="GitHub repository"
          title="GitHub 项目主页" data-en-title="GitHub repository">

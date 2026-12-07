@@ -125,29 +125,30 @@ body:has(.score-viewport) { overflow: hidden; }
     user-select: none;
 }
 .score-digit {
-    --flap-top: #26382f;
-    --flap-bottom: #1d2c24;
+    --flap-top: #2a3033;
+    --flap-bottom: #22282b;
     position: relative;
     width: .56em;
     height: .84em;
     perspective: 2.2em;
     flex: none;
-    color: #e8f5ec;
+    color: #f1f5f3;
     font: 700 min(85cqw, 116cqh) / .84 Arial, sans-serif;
     font-variant-numeric: tabular-nums;
 }
-.score-side:last-child .score-digit {
-    --flap-top: #29394b;
-    --flap-bottom: #222e3e;
-    color: #eff5ff;
-}
 .score-side.is-leading .score-digit {
-    --flap-top: #344b3e;
-    --flap-bottom: #293d32;
+    --flap-top: #384c43;
+    --flap-bottom: #2d3e37;
 }
-.score-side.is-leading:last-child .score-digit {
-    --flap-top: #374a60;
-    --flap-bottom: #2d3e52;
+@media (prefers-color-scheme: dark) {
+    .score-digit {
+        --flap-top: #303737;
+        --flap-bottom: #272e2e;
+    }
+    .score-side.is-leading .score-digit {
+        --flap-top: #394f44;
+        --flap-bottom: #2f4239;
+    }
 }
 .score-side.at-game-point .score-digit { color: #ffeb63; }
 .score-half {
