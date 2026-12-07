@@ -1,0 +1,78 @@
+# Vote Together
+
+[简体中文](README.md) · [Project website and user guide](https://ntlx.github.io/vote/) · [Project requirements (Chinese)](项目需求与约束.md)
+
+Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme.
+
+## Deploy with Docker Compose
+
+For a first-time deployment, create a local `compose.yaml` and `.env` from the examples. Set `ADMIN_PASSWORD` and `SECRET_KEY` in `.env` to separate random values. If your deployment user has a different UID or GID from 1000, set `VOTE_UID` and `VOTE_GID` to that user's IDs.
+
+```sh
+install -d -m 700 data
+install -m 600 compose.example.yaml compose.yaml
+install -m 600 .env.example .env
+```
+
+```sh
+docker compose up -d --build --wait
+```
+
+Open `http://localhost:56789/`, or use the server's address and port `56789` from another device. By default, the app serves HTTP on all IPv4 interfaces. Access from other devices depends on your host and network rules. Set `VOTE_BIND` to choose a listening address.
+
+To update an existing deployment, update the source and rerun `docker compose up -d --build --wait`. Check that the container is healthy with `docker compose ps`, run `curl -fsS http://127.0.0.1:56789/healthz`, and verify the affected pages.
+
+Users and administrators share the same sign-in session across the home page and the management page. The header icons open GitHub, Help, the language switcher, and Management. Compose reads the administrator credentials from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Rebuilding the container preserves the SQLite database at `./data/vote.sqlite3`. Keep the same `SECRET_KEY` to preserve current browser sessions. Changing it invalidates those sessions.
+
+The local `compose.yaml`, `.env`, and data directory stay outside Git and the Docker build context. If an older checkout still tracks `compose.yaml`, back up your local configuration before pulling the update and restore it afterward.
+
+Gunicorn uses `/tmp/vote-gunicorn.ctl` as its control socket inside the container. Use this command to see its workers.
+
+```sh
+docker compose exec vote gunicornc -s /tmp/vote-gunicorn.ctl -c 'show workers'
+```
+
+## Polls and voting
+
+- All polls, the management list, and the Bill splitter share the same ordering. Open polls appear first, with the most recently active on top. When activity times match or are missing, newer polls appear first. Closed and expired polls appear afterward, newest first. The home page opens the first poll in that order.
+- Creating a poll, voting, changing a vote, withdrawing a vote, or reopening a poll updates its activity time. Changing the language in the header preserves the current form values.
+- Registration requires a nickname and password. Nicknames are unique across the site. Registration, renaming, and administrator nickname setup ignore case and full-width differences when checking for duplicates. If you clear your cookies or change devices, sign in again to edit your votes in open polls. User passwords are stored as hashes.
+- Upgrades preserve nicknames and votes from before password-based sign-in. Existing nickname-only users can select **Set password** in the original browser while its cookie is still present. After setting a password, they can sign in on another device. A public nickname alone cannot recover an old voting identity if the cookie is gone.
+- Each option shows voter nicknames in the order votes were cast. When updating a multiple-choice vote, choices you keep retain their position. New or reselected choices put your nickname at the end of their lists. Deselecting an option removes your nickname from that option only.
+
+## Management
+
+Select the gear icon in the header. Regular users can manage their own polls under **Polls I created** and edit their nickname and password under **My profile**. Administrators can manage all polls and use **Manage users** to access user accounts and reset passwords.
+
+Select multiple polls to open, close, or delete them together. Use **Change deadline** before reopening an expired poll. Deletion requires confirmation and removes the selected polls along with their options and votes.
+
+After changing your nickname, use the new one to sign in. Your existing votes stay in place and display the new nickname. Changing your password requires signing in again on other devices. An administrator reset generates a random password and invalidates the user's former password and existing sessions.
+
+## Container images
+
+Pushes to `main` trigger a GitHub Actions build for Linux `amd64` (x86-64) and `arm64` (AArch64) and update `ghcr.io/ntlx/vote:latest`. Docker selects the image for your host architecture. The `org.opencontainers.image.revision` label records the Git commit used for the build.
+
+```sh
+docker pull ghcr.io/ntlx/vote:latest
+```
+
+Use `docker buildx imagetools inspect ghcr.io/ntlx/vote:latest` to check which architectures the image supports.
+
+## Create polls and split bills
+
+Signed-in users and administrators can create polls. Administrators set a separate public nickname before they can vote. Poll creators and administrators can edit the title, description, and option names, and add options. Renaming an option preserves its ID, votes, and voter order. Administrators can edit polls from the poll page or the management list, including polls created before an upgrade.
+
+A poll with a deadline stays open through the selected date in Beijing time. After the deadline, voting and editing stop. Use **Change deadline** to extend or clear the deadline. If someone closed the poll manually, the creator or an administrator also needs to reopen it. Guests can view open and closed poll results.
+
+Guests can use the **Bill splitter**. Select **Vote Together** in the header to return to the home page. The amount, weights, and results stay on the current page. Choose the entire poll to count each voter once, even in a multiple-choice poll, or choose one option to split the bill among its voters.
+
+Enter a non-negative whole-number total. The default weight is 1. You can change the default weight and override it for individual voters, using up to two decimal places. Each share is proportional to its weight and rounds up to the next whole number when needed. Choose **Copy results** to copy one nickname and amount per line.
+
+## Match scoreboard
+
+Open **Scoreboard** next to **Bill splitter** on the home page, or open `/scoreboard` on your deployment. Guests can use it directly.
+
+- **Scoring** — Both sides start at `00:00` and can score from `00` to `99`. Use the plus and minus buttons or swipe up or down on the relevant score. A point added flips the digits upward. A point subtracted flips them downward.
+- **Whistle** — Select **Blow whistle** to play the sound and change the status from **Not blown** to **Blown**. Adding a point resets the status. Subtracting a point preserves it.
+- **Game point and lead** — Optionally set **Game point** to a whole number from `1` to `99`. Scores at or above that number turn bright yellow. Clear the field to restore the default digit color. At a tie, both sides use the same neutral background. Only the leading side's background gets slightly brighter. Digits remain easy to read in light and dark modes.
+- **Full screen** — Select **Full screen** to enlarge the score while keeping the scoring controls and whistle available. If native full screen is unavailable, the scoreboard fills the browser's viewport. Switching modes preserves the score, whistle status, and game point. Reloading the page starts over.
