@@ -1,20 +1,44 @@
 {% extends "base.html" %}
 {% set page_title = '用户管理' %}
-{% block navigation %}<a class="button quiet" href="{{ url_for('admin') }}">{{ t('返回投票管理') }}</a>{% endblock %}
+{% set management_panel = 'users' %}
+{% macro user_time(label, value) %}
+<div>
+    <dt>{{ t(label) }}</dt>
+    <dd>{% if value %}<time datetime="{{ value }}">{{ value | beijing_time }}</time>{% else %}{{ t('未记录') }}{% endif %}</dd>
+</div>
+{% endmacro %}
 {% block content %}
 <div class="page-heading">
-    <h1>{{ t('用户管理') }}</h1>
+    <h1>{{ t(page_title) }}</h1>
     <span class="muted">{{ t('{count} 位用户', count=voters | length) }}</span>
 </div>
 <section class="card" {{ lattr('aria-label', '用户列表') }}>
+    {% if voters %}<p class="muted small user-list-note">{{ t('时间以北京时间显示。') }}</p>{% endif %}
     {% for voter in voters %}
-    <div class="user-row">
-        <div>
-            <strong>{{ voter.nickname }}</strong>
-            {% if not voter.registered %}<span class="muted small field-help">{{ t('尚未设置密码') }}</span>{% endif %}
+    <article class="user-row">
+        <div class="user-heading">
+            <h2>{{ voter.nickname }}</h2>
+            <a class="button quiet" href="{{ url_for('admin_reset_password', voter_id=voter.id) }}"
+               {{ lattr('aria-label', '重置 {nickname} 的密码', nickname=voter.nickname) }}>{{ t('重置密码') }}</a>
         </div>
-        <a class="button quiet" href="{{ url_for('admin_reset_password', voter_id=voter.id) }}">{{ t('重置密码') }}</a>
-    </div>
+        <dl class="user-details">
+            <div>
+                <dt>{{ t('账号状态') }}</dt>
+                <dd>{{ t('已设置密码' if voter.registered else '尚未设置密码') }}</dd>
+            </div>
+            {{ user_time('注册时间', voter.registered_at) }}
+            {{ user_time('上次登录时间', voter.last_login_at) }}
+            {{ user_time('最近投票时间', voter.last_vote_at) }}
+            <div>
+                <dt>{{ t('创建的投票数') }}</dt>
+                <dd>{% if voter.created_polls %}<a href="{{ url_for('admin', creator=voter.nickname) }}" {{ lattr('aria-label', '查看 {nickname} 创建的投票', nickname=voter.nickname) }}>{{ voter.created_polls }}</a>{% else %}0{% endif %}</dd>
+            </div>
+            <div>
+                <dt>{{ t('参与的投票数') }}</dt>
+                <dd>{% if voter.participated_polls %}<a href="{{ url_for('admin', participant=voter.nickname) }}" {{ lattr('aria-label', '查看 {nickname} 参与的投票', nickname=voter.nickname) }}>{{ voter.participated_polls }}</a>{% else %}0{% endif %}</dd>
+            </div>
+        </dl>
+    </article>
     {% else %}
     <p class="muted">{{ t('暂无用户。') }}</p>
     {% endfor %}

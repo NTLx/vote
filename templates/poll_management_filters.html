@@ -1,0 +1,45 @@
+{% macro user_filter(field, label) %}
+<label>{{ t(label) }}
+    <select name="{{ field }}">
+        <option value="" {{ lattr('text', '不限') }}>{{ tr('不限') }}</option>
+        {% for user in users %}
+        <option value="{{ user.nickname }}"{% if filters.get(field) == user.nickname %} selected{% endif %}>{{ user.nickname }}</option>
+        {% endfor %}
+    </select>
+</label>
+{% endmacro %}
+{% macro date_range(prefix, label) %}
+<fieldset class="management-date-range">
+    <legend>{{ t(label) }}</legend>
+    <label>{{ t('起始日期') }}
+        <input type="date" name="{{ prefix }}_from" value="{{ filters.get(prefix ~ '_from', '') }}">
+    </label>
+    <label>{{ t('结束日期') }}
+        <input type="date" name="{{ prefix }}_to" value="{{ filters.get(prefix ~ '_to', '') }}">
+    </label>
+</fieldset>
+{% endmacro %}
+<form class="stack management-filters" method="get" action="{{ url_for('admin') }}" {{ lattr('aria-label', '筛选和排序') }}>
+    <div class="management-filter-grid">
+        <label>{{ t('关键词') }}
+            <input name="keyword" value="{{ filters.get('keyword', '') }}" {{ lattr('placeholder', '标题、说明或选项') }}>
+        </label>
+        {% if admin_active %}{{ user_filter('creator', '创建人') }}{% endif %}
+        {{ user_filter('participant', '参与者') }}
+        <label>{{ t('排序') }}
+            <select name="sort">
+                {% for key, (label, _) in orders.items() %}
+                <option value="{{ key }}"{% if filters.get('sort') == key %} selected{% endif %} {{ lattr('text', label) }}>{{ tr(label) }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="management-filter-grid">
+        {{ date_range('created', '创建日期（北京时间）') }}
+        {{ date_range('deadline', '截止日期（北京时间）') }}
+    </div>
+    <div class="heading-actions">
+        <button class="button secondary-button" type="submit">{{ t('应用筛选和排序') }}</button>
+        <a class="button quiet" href="{{ url_for('admin') }}">{{ t('清除筛选和排序') }}</a>
+    </div>
+</form>

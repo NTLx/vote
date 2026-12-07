@@ -4,6 +4,10 @@
 
 Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme.
 
+## Return to the home page
+
+Select **Vote Together** next to the check mark in the upper-left corner of any app page, including poll details, account pages, management, Bill splitter, and Scoreboard. The home page opens the first poll in the default order. If the scoreboard is in full screen, select **Exit full screen** first, then select **Vote Together**.
+
 ## Deploy with Docker Compose
 
 For a first-time deployment, create a local `compose.yaml` and `.env` from the examples. Set `ADMIN_PASSWORD` and `SECRET_KEY` in `.env` to separate random values. If your deployment user has a different UID or GID from 1000, set `VOTE_UID` and `VOTE_GID` to that user's IDs.
@@ -42,7 +46,11 @@ docker compose exec vote gunicornc -s /tmp/vote-gunicorn.ctl -c 'show workers'
 
 ## Management
 
-Select the gear icon in the header. Regular users can manage their own polls under **Polls I created** and edit their nickname and password under **My profile**. Administrators can manage all polls and use **Manage users** to access user accounts and reset passwords.
+Select the gear icon in the header. Use **My profile** and **Manage polls** to switch panels. Administrators also have **Manage users**. Edit your nickname and password or sign out in **My profile**. Administrator passwords are set in the deployment configuration. **Create poll** is in **Manage polls**. Regular users manage their own polls, and administrators manage all polls.
+
+In **Manage users**, administrators can see account status, registration and last sign-in times, the latest recorded vote, and counts of polls created and voted in. Select a nonzero count to open the matching polls. Administrators can also reset passwords here.
+
+Combine keyword, participant nickname, creation date, and deadline filters. Administrators can also filter by creator. Regular users can filter by participant within the polls they created. Date ranges include both endpoints and use Beijing time. Sort by recent activity, creation time, or deadline. Administrators can also sort by creator. Missing times on older accounts or polls appear as **Not recorded**.
 
 Select multiple polls to open, close, or delete them together. Use **Change deadline** before reopening an expired poll. Deletion requires confirmation and removes the selected polls along with their options and votes.
 
@@ -64,7 +72,7 @@ Signed-in users and administrators can create polls. Administrators set a separa
 
 A poll with a deadline stays open through the selected date in Beijing time. After the deadline, voting and editing stop. Use **Change deadline** to extend or clear the deadline. If someone closed the poll manually, the creator or an administrator also needs to reopen it. Guests can view open and closed poll results.
 
-Guests can use the **Bill splitter**. Select **Vote Together** in the header to return to the home page. The amount, weights, and results stay on the current page. Choose the entire poll to count each voter once, even in a multiple-choice poll, or choose one option to split the bill among its voters.
+Guests can use the **Bill splitter**. The amount, weights, and results stay on the current page. Choose the entire poll to count each voter once, even in a multiple-choice poll, or choose one option to split the bill among its voters.
 
 Enter a non-negative whole-number total. The default weight is 1. You can change the default weight and override it for individual voters, using up to two decimal places. Each share is proportional to its weight and rounds up to the next whole number when needed. Choose **Copy results** to copy one nickname and amount per line.
 

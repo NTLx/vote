@@ -51,6 +51,7 @@
         </div>
     </header>
     <main class="shell">
+        {% if management_panel %}{% include "management_nav.html" %}{% endif %}
         {% for category, message in get_flashed_messages(with_categories=true) %}
         <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ t(message['message'], **message['values']) if message is mapping else t(message) }}</p>
         {% endfor %}

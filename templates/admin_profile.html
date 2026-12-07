@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% set page_title = '个人资料' %}
+{% set management_panel = 'profile' %}
+{% block content %}
+<section class="card identity">
+    <h1>{{ t(page_title) }}</h1>
+    {% if voter %}
+    <div class="identity-name">
+        <span class="avatar" aria-hidden="true">{{ voter.nickname[0] }}</span>
+        <strong>{{ voter.nickname }}</strong>
+    </div>
+    {% endif %}
+    <form class="form-actions" method="post" action="{{ url_for('admin_logout' if admin_active else 'voter_logout') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <a class="button secondary-button" href="{{ url_for('admin_nickname' if admin_active else 'change_nickname', source='dashboard') }}">{{ t('更改昵称' if voter else '设置管理员昵称') }}</a>
+        {% if not admin_active %}
+        <a class="button quiet" href="{{ url_for('change_password') }}">{{ t('更改密码') }}</a>
+        {% endif %}
+        <button class="button quiet" type="submit">{{ t('退出登录') }}</button>
+    </form>
+</section>
+{% endblock %}

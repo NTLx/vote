@@ -1,86 +1,64 @@
 {% extends "base.html" %}
 {% set page_title = '投票管理' %}
-{% block navigation %}
-<form method="post" action="{{ url_for('admin_logout' if admin_active else 'voter_logout') }}">
-    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <button class="button quiet" type="submit">{{ t('退出管理' if admin_active else '退出登录') }}</button>
-</form>
-{% endblock %}
+{% set management_panel = 'polls' %}
 {% block content %}
-<div class="page-heading">
-    <h1>{{ t('投票管理') }}</h1>
-    <div class="heading-actions">
+<section class="card manage-polls">
+    <div class="page-heading">
+        <h1>{{ t(page_title) }}</h1>
         <a class="button primary-button" href="{{ url_for('create_poll', source='dashboard') }}">{{ t('创建投票') }}</a>
-        <a class="button quiet" href="#profile">{{ t('个人资料') }}</a>
-        {% if admin_active %}<a class="button quiet" href="{{ url_for('admin_users') }}">{{ t('用户管理') }}</a>{% endif %}
-        <a class="button quiet" href="{{ url_for('index') }}">{{ t('返回投票') }}</a>
     </div>
-</div>
-<div class="layout">
-    <section class="card manage-polls">
-        <h2>{{ t('已发布投票' if admin_active else '我创建的投票') }}</h2>
-        {% if polls %}
-        <form method="post" action="{{ url_for('manage_polls') }}" id="poll-management">
-            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-            <div class="batch-toolbar">
-                <label class="batch-select" id="poll-select-all-label" hidden>
-                    <input type="checkbox" id="poll-select-all">
-                    {{ t('全选') }}
-                </label>
-                <span id="poll-selection-count" class="muted small" role="status" {{ lattr('text', '已选 {count} 项') }}></span>
-                <div class="heading-actions">
-                    <button class="button quiet" type="submit" name="operation" value="open" data-batch>{{ t('批量开启') }}</button>
-                    <button class="button quiet" type="submit" name="operation" value="close" data-batch>{{ t('批量关闭') }}</button>
-                    <button class="button danger" type="submit" name="operation" value="delete" data-batch>{{ t('批量删除') }}</button>
-                </div>
+    <h2>{{ t('已发布投票' if admin_active else '我创建的投票') }}</h2>
+    {% include "poll_management_filters.html" %}
+    {% if polls %}
+    <form method="post" action="{{ url_for('manage_polls', **filters) }}" id="poll-management">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <div class="batch-toolbar">
+            <label class="batch-select" id="poll-select-all-label" hidden>
+                <input type="checkbox" id="poll-select-all">
+                {{ t('全选') }}
+            </label>
+            <span id="poll-selection-count" class="muted small" role="status" {{ lattr('text', '已选 {count} 项') }}></span>
+            <div class="heading-actions">
+                <button class="button quiet" type="submit" name="operation" value="open" data-batch>{{ t('批量开启') }}</button>
+                <button class="button quiet" type="submit" name="operation" value="close" data-batch>{{ t('批量关闭') }}</button>
+                <button class="button danger" type="submit" name="operation" value="delete" data-batch>{{ t('批量删除') }}</button>
             </div>
-            {% for poll in polls %}
-            <article class="manage-item">
-                <div class="manage-row">
-                    <label class="poll-checkbox-target">
-                        <input class="poll-checkbox" type="checkbox" name="poll_id" value="{{ poll.id }}"
-                               {{ lattr('aria-label', '选择投票：{title}', title=poll.title) }}>
-                    </label>
-                    <a class="manage-title" href="{{ url_for('index', poll_id=poll.id) }}">{{ poll.title }}</a>
-                </div>
-                <div class="metadata">
-                    <span class="pill {{ 'open' if poll.accepting_votes else '' }}">{{ t('投票中' if poll.accepting_votes else ('已截止' if poll.deadline_passed else '已结束')) }}</span>
-                    <span>{{ t('{count} 人参与', count=poll.participants) }}</span>
-                    {% if poll.deadline %}
-                    <time datetime="{{ poll.deadline }}">{{ t('截止日期：{date}（北京时间）', date=poll.deadline) }}</time>
-                    {% endif %}
-                </div>
-                <div class="heading-actions">
-                    <a class="button secondary-button" href="{{ url_for('edit_poll', poll_id=poll.id, source='dashboard') }}">{{ t('编辑投票' if poll.accepting_votes else '调整截止日期') }}</a>
-                    {% if not poll.deadline_passed %}
-                    <button class="button quiet" type="submit" name="operation" value="{{ 'close' if poll.is_open else 'open' }}:{{ poll.id }}">{{ t('结束投票' if poll.is_open else '重新开放') }}</button>
-                    {% endif %}
-                    <button class="button danger" type="submit" name="operation" value="delete:{{ poll.id }}">{{ t('删除投票') }}</button>
-                </div>
-            </article>
-            {% endfor %}
-        </form>
-        <script src="{{ url_for('static', filename='manage-polls.js') }}" defer></script>
-        {% else %}
-        <p class="muted">{{ t('暂无可管理的投票。') }}</p>
-        {% endif %}
-    </section>
-    <section class="card identity" id="profile" tabindex="-1">
-        <h2>{{ t('个人资料') }}</h2>
-        {% if voter %}
-        <div class="identity-name">
-            <span class="avatar" aria-hidden="true">{{ voter.nickname[0] }}</span>
-            <strong>{{ voter.nickname }}</strong>
         </div>
-        {% endif %}
-        <div class="form-actions">
-            {% if admin_active %}
-            <a class="button secondary-button" href="{{ url_for('admin_nickname', source='dashboard') }}">{{ t('更改昵称' if voter else '设置管理员昵称') }}</a>
-            {% else %}
-            <a class="button secondary-button" href="{{ url_for('change_nickname', source='dashboard') }}">{{ t('更改昵称') }}</a>
-            <a class="button quiet" href="{{ url_for('change_password') }}">{{ t('更改密码') }}</a>
-            {% endif %}
-        </div>
-    </section>
-</div>
+        {% for poll in polls %}
+        <article class="manage-item">
+            <div class="manage-row">
+                <label class="poll-checkbox-target">
+                    <input class="poll-checkbox" type="checkbox" name="poll_id" value="{{ poll.id }}"
+                           {{ lattr('aria-label', '选择投票：{title}', title=poll.title) }}>
+                </label>
+                <a class="manage-title" href="{{ url_for('index', poll_id=poll.id) }}">{{ poll.title }}</a>
+            </div>
+            <div class="metadata">
+                <span class="pill {{ 'open' if poll.accepting_votes else '' }}">{{ t('投票中' if poll.accepting_votes else ('已截止' if poll.deadline_passed else '已结束')) }}</span>
+                <span>{{ t('{count} 人参与', count=poll.participants) }}</span>
+                {% if admin_active %}<span>{{ t('创建人：{name}', name=poll.creator) if poll.creator else t('创建人未记录') }}</span>{% endif %}
+                {% if poll.created_at %}
+                <time datetime="{{ poll.created_at }}">{{ t('创建时间：{date}（北京时间）', date=poll.created_at | beijing_time) }}</time>
+                {% else %}
+                <span>{{ t('创建时间未记录') }}</span>
+                {% endif %}
+                {% if poll.deadline %}
+                <time datetime="{{ poll.deadline }}">{{ t('截止日期：{date}（北京时间）', date=poll.deadline) }}</time>
+                {% endif %}
+            </div>
+            <div class="heading-actions">
+                <a class="button secondary-button" href="{{ url_for('edit_poll', poll_id=poll.id, source='dashboard') }}">{{ t('编辑投票' if poll.accepting_votes else '调整截止日期') }}</a>
+                {% if not poll.deadline_passed %}
+                <button class="button quiet" type="submit" name="operation" value="{{ 'close' if poll.is_open else 'open' }}:{{ poll.id }}">{{ t('结束投票' if poll.is_open else '重新开放') }}</button>
+                {% endif %}
+                <button class="button danger" type="submit" name="operation" value="delete:{{ poll.id }}">{{ t('删除投票') }}</button>
+            </div>
+        </article>
+        {% endfor %}
+    </form>
+    <script src="{{ url_for('static', filename='manage-polls.js') }}" defer></script>
+    {% else %}
+    <p class="muted">{{ t('没有符合筛选条件的投票。' if filters else '暂无可管理的投票。') }}</p>
+    {% endif %}
+</section>
 {% endblock %}

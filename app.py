@@ -27,11 +27,21 @@ ADMIN_USERNAME = os.environ["ADMIN_USERNAME"]
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 DATABASE = Path(os.environ.get("VOTE_DATABASE", "/data/vote.sqlite3"))
 POLL_TIMEZONE = ZoneInfo("Asia/Shanghai")
+SQL_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
 POLL_STATUS = """
     COALESCE(p.deadline < :today, 0) AS deadline_passed,
     p.is_open AND (p.deadline IS NULL OR p.deadline >= :today) AS accepting_votes
 """
 POLL_ACTIVITY_ORDER = "accepting_votes DESC, CASE WHEN accepting_votes THEN p.last_activity_at END DESC, p.id DESC"
+MANAGEMENT_ORDERS = {
+    "activity": ("最近活跃优先", POLL_ACTIVITY_ORDER),
+    "created-desc": ("创建时间从新到旧", "p.created_at DESC NULLS LAST, p.id DESC"),
+    "created-asc": ("创建时间从旧到新", "p.created_at ASC NULLS LAST, p.id ASC"),
+    "deadline-asc": ("截止日期从早到晚", "p.deadline ASC NULLS LAST, p.id DESC"),
+    "deadline-desc": ("截止日期从晚到早", "p.deadline DESC NULLS LAST, p.id DESC"),
+    "creator": ("按创建人昵称", "v.nickname_key ASC NULLS LAST, p.id DESC"),
+}
+MANAGEMENT_DATE_COLUMNS = {"created": "date(p.created_at, '+8 hours')", "deadline": "p.deadline"}
 
 if not ADMIN_USERNAME or not ADMIN_PASSWORD or not app.secret_key:
     raise RuntimeError("ADMIN_USERNAME, ADMIN_PASSWORD and SECRET_KEY must be set")
@@ -54,11 +64,17 @@ with closing(connect()) as initial_db:
             initial_db.execute("ALTER TABLE voters ADD COLUMN password_hash TEXT")
         if "auth_version" not in columns:
             initial_db.execute("ALTER TABLE voters ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 0")
+        if "registered_at" not in columns:
+            initial_db.execute("ALTER TABLE voters ADD COLUMN registered_at TEXT")
+        if "last_login_at" not in columns:
+            initial_db.execute("ALTER TABLE voters ADD COLUMN last_login_at TEXT")
         poll_columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(polls)")}
         if "creator_id" not in poll_columns:
             initial_db.execute("ALTER TABLE polls ADD COLUMN creator_id TEXT REFERENCES voters(id)")
         if "deadline" not in poll_columns:
             initial_db.execute("ALTER TABLE polls ADD COLUMN deadline TEXT")
+        if "created_at" not in poll_columns:
+            initial_db.execute("ALTER TABLE polls ADD COLUMN created_at TEXT")
         if "last_activity_at" not in poll_columns:
             initial_db.execute("ALTER TABLE polls ADD COLUMN last_activity_at TEXT")
             initial_db.execute(
@@ -154,7 +170,12 @@ def response_headers(response):
 
 @app.context_processor
 def template_helpers():
-    return {**template_language(), "csrf_token": csrf_token}
+    return {**template_language(), "csrf_token": csrf_token, "admin_active": is_admin()}
+
+
+@app.template_filter()
+def beijing_time(value):
+    return datetime.fromisoformat(value).astimezone(POLL_TIMEZONE).strftime("%Y-%m-%d %H:%M:%S")
 
 
 @app.errorhandler(400)
@@ -296,7 +317,13 @@ def voter_account(action):
         if account and account["password_hash"] and 8 <= len(password) <= 128 and check_password_hash(
             account["password_hash"], password
         ):
-            return sign_in_voter(account["id"], account["auth_version"], destination)
+            with db:
+                result = db.execute(
+                    f"UPDATE voters SET last_login_at = {SQL_NOW} WHERE id = ? AND auth_version = ?",
+                    (account["id"], account["auth_version"]),
+                )
+            if result.rowcount:
+                return sign_in_voter(account["id"], account["auth_version"], destination)
         flash("账户或密码不正确。", "error")
     elif not 8 <= len(password) <= 128:
         flash("密码需要填写 8–128 个字符。", "error")
@@ -304,7 +331,8 @@ def voter_account(action):
         password_hash = generate_password_hash(password)
         with db:
             result = db.execute(
-                "UPDATE voters SET password_hash = ? WHERE id = ? AND password_hash IS NULL",
+                f"UPDATE voters SET password_hash = ?, last_login_at = {SQL_NOW} "
+                "WHERE id = ? AND password_hash IS NULL",
                 (password_hash, voter["id"]),
             )
         if result.rowcount:
@@ -318,8 +346,9 @@ def voter_account(action):
         password_hash = generate_password_hash(password)
         with db:
             result = db.execute(
-                """
-                INSERT INTO voters (id, nickname, nickname_key, password_hash) VALUES (?, ?, ?, ?)
+                f"""
+                INSERT INTO voters (id, nickname, nickname_key, password_hash, registered_at, last_login_at)
+                VALUES (?, ?, ?, ?, {SQL_NOW}, {SQL_NOW})
                 ON CONFLICT(nickname_key) DO NOTHING
                 """,
                 (voter_id, nickname, key, password_hash),
@@ -371,14 +400,13 @@ def change_nickname():
     source = "dashboard" if request.args.get("source") == "dashboard" else None
     if is_admin():
         return redirect(url_for("admin_nickname", poll_id=poll_id, source=source), code=303)
-    destination = url_for("admin") if source else url_for("index", poll_id=poll_id)
+    destination = url_for("admin_personal_profile") if source else url_for("index", poll_id=poll_id)
     login = url_for("voter_account", action="login", poll_id=poll_id, source=source)
-    back = "返回投票管理" if source else "返回投票"
     if request.method == "GET":
         voter = current_voter()
         if not voter or not voter["registered"]:
             return redirect(login, code=303)
-        return render_template("nickname.html", nickname=voter["nickname"], destination=destination, back=back)
+        return render_template("nickname.html", nickname=voter["nickname"], destination=destination, source=source)
 
     nickname = request.form.get("nickname", "").strip()
     db = database()
@@ -399,7 +427,7 @@ def change_nickname():
         flash("此昵称已被使用，请换一个。", "error")
     else:
         flash("请输入 1–32 个可显示字符作为昵称。", "error")
-    return render_template("nickname.html", nickname=nickname, destination=destination, back=back), 422
+    return render_template("nickname.html", nickname=nickname, destination=destination, source=source), 422
 
 
 @app.route("/account/password", methods=["GET", "POST"])
@@ -436,7 +464,7 @@ def change_password():
                 ).fetchone()
             if result:
                 flash("密码已更新，其他设备需重新登录。")
-                return sign_in_voter(voter["id"], result["auth_version"], url_for("admin"))
+                return sign_in_voter(voter["id"], result["auth_version"], url_for("admin_personal_profile"))
             flash("请重新登录后再试。", "error")
             return redirect(url_for("admin"), code=303)
     return render_template("password.html"), 422
@@ -538,6 +566,13 @@ def split_poll(poll_id):
     )
 
 
+def management_filters(admin_active):
+    fields = ["keyword", "sort", "created_from", "created_to", "deadline_from", "deadline_to", "participant"]
+    if admin_active:
+        fields.append("creator")
+    return {field: value for field in fields if (value := request.args.get(field, "").strip())}
+
+
 @app.get("/admin")
 def admin():
     admin_active = is_admin()
@@ -545,18 +580,90 @@ def admin():
     if not admin_active and not (voter and voter["registered"]):
         action = "set-password" if voter else "login"
         return redirect(url_for("voter_account", action=action, source="dashboard"), code=303)
-    polls = database().execute(
+    filters = management_filters(admin_active)
+    orders = {
+        key: order for key, order in MANAGEMENT_ORDERS.items()
+        if admin_active or key != "creator"
+    }
+    order = orders.get(filters.get("sort"), orders["activity"])[1]
+    db = database()
+    if admin_active:
+        users = db.execute("SELECT nickname FROM voters ORDER BY nickname_key").fetchall()
+    else:
+        users = db.execute(
+            """
+            SELECT DISTINCT v.nickname, v.nickname_key
+            FROM voters AS v
+            JOIN selections AS s ON s.voter_id = v.id
+            JOIN options AS o ON o.id = s.option_id
+            JOIN polls AS p ON p.id = o.poll_id
+            WHERE p.creator_id = ?
+            ORDER BY v.nickname_key
+            """,
+            (voter["id"],),
+        ).fetchall()
+    nicknames = {nickname_key(user["nickname"]): user["nickname"] for user in users}
+    for field in ("creator", "participant"):
+        if field in filters:
+            filters[field] = nicknames.get(nickname_key(filters[field]), filters[field])
+    conditions = ["(:admin_active OR p.creator_id = :voter_id)"]
+    params = {"today": poll_today(), "admin_active": admin_active, "voter_id": voter["id"] if voter else None}
+    if "keyword" in filters:
+        params["keyword"] = nickname_key(filters["keyword"])
+        db.create_function("fold_text", 1, nickname_key, deterministic=True)
+        conditions.append("""
+            (instr(fold_text(p.title), :keyword) OR instr(fold_text(p.description), :keyword)
+             OR EXISTS (SELECT 1 FROM options AS match_option
+                        WHERE match_option.poll_id = p.id AND instr(fold_text(match_option.label), :keyword)))
+        """)
+    if "creator" in filters:
+        conditions.append("v.nickname_key = :creator")
+        params["creator"] = nickname_key(filters["creator"])
+    if "participant" in filters:
+        conditions.append("""
+            EXISTS (SELECT 1 FROM options AS voted_option JOIN selections AS vote ON vote.option_id = voted_option.id
+                    JOIN voters AS participant ON participant.id = vote.voter_id
+                    WHERE voted_option.poll_id = p.id AND participant.nickname_key = :participant)
+        """)
+        params["participant"] = nickname_key(filters["participant"])
+
+    try:
+        for key, column in MANAGEMENT_DATE_COLUMNS.items():
+            start = parse_date(filters.get(f"{key}_from", ""))
+            end = parse_date(filters.get(f"{key}_to", ""))
+            if start and end and start > end:
+                raise ValueError("Reversed date range")
+            if start:
+                conditions.append(f"{column} >= :{key}_from")
+                params[f"{key}_from"] = start
+            if end:
+                conditions.append(f"{column} <= :{key}_to")
+                params[f"{key}_to"] = end
+    except ValueError:
+        flash("请输入有效的日期范围，开始日期不能晚于结束日期。", "error")
+        conditions.append("0")
+
+    polls = db.execute(
         f"""
-        SELECT p.*, {POLL_STATUS}, COUNT(DISTINCT s.voter_id) AS participants
+        SELECT p.*, v.nickname AS creator, {POLL_STATUS}, COUNT(DISTINCT s.voter_id) AS participants
         FROM polls AS p
+        LEFT JOIN voters AS v ON v.id = p.creator_id
         LEFT JOIN options AS o ON o.poll_id = p.id
         LEFT JOIN selections AS s ON s.option_id = o.id
-        WHERE :admin_active OR p.creator_id = :voter_id
-        GROUP BY p.id ORDER BY {POLL_ACTIVITY_ORDER}
+        WHERE {" AND ".join(conditions)}
+        GROUP BY p.id ORDER BY {order}
         """,
-        {"today": poll_today(), "admin_active": admin_active, "voter_id": voter["id"] if voter else None},
+        params,
     ).fetchall()
-    return render_template("admin.html", polls=polls, voter=voter, admin_active=admin_active)
+    return render_template("admin.html", polls=polls, filters=filters, orders=orders, users=users)
+
+
+@app.get("/admin/profile")
+def admin_personal_profile():
+    voter = current_voter()
+    if not is_admin() and not (voter and voter["registered"]):
+        return redirect(url_for("admin"), code=303)
+    return render_template("admin_profile.html", voter=voter)
 
 
 @app.route("/admin/nickname", methods=["GET", "POST"])
@@ -565,13 +672,13 @@ def admin_nickname():
         abort(403, "请先登录管理员账户。")
     poll_id = request.args.get("poll_id", type=int)
     from_dashboard = request.args.get("source") == "dashboard"
-    destination = url_for("admin") if from_dashboard else url_for("index", poll_id=poll_id)
+    destination = url_for("admin_personal_profile") if from_dashboard else url_for("index", poll_id=poll_id)
     profile = admin_voter()
     context = {
         "destination": destination,
         "heading": "更改昵称" if profile else "设置管理员昵称",
         "description": "管理员昵称会显示在你的选票上。登录仍使用管理员账户。",
-        "back": "返回投票管理" if from_dashboard else "返回投票",
+        "source": "dashboard" if from_dashboard else None,
     }
     if request.method == "GET":
         return render_template("nickname.html", nickname=profile["nickname"] if profile else "", **context)
@@ -649,11 +756,11 @@ def poll_form():
     }
 
 
-def parse_deadline(value):
+def parse_date(value):
     if value == "":
         return None
     if value is None or len(value) != 10 or date.fromisoformat(value).isoformat() != value:
-        raise ValueError("Invalid deadline")
+        raise ValueError("Invalid date")
     return value
 
 
@@ -688,7 +795,7 @@ def create_poll():
     if form["mode"] not in ("single", "multiple"):
         error = "请选择单选或多选。"
     try:
-        deadline = parse_deadline(form["deadline"])
+        deadline = parse_date(form["deadline"])
     except ValueError:
         error = "请输入有效的截止日期。"
     if error:
@@ -709,7 +816,8 @@ def create_poll():
             """
         ).fetchone()["last_id"]
         db.execute(
-            "INSERT INTO polls (id, title, description, mode, creator_id, deadline) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO polls (id, title, description, mode, creator_id, deadline, created_at) "
+            f"VALUES (?, ?, ?, ?, ?, ?, {SQL_NOW})",
             (poll_id, form["title"], form["description"], form["mode"], creator_id, deadline),
         )
         db.executemany(
@@ -774,7 +882,7 @@ def change_deadline(poll_id):
         if not can_edit_poll(poll, current_voter()):
             abort(403, "只有投票创建人或管理员可以编辑此投票。")
         try:
-            deadline = parse_deadline(request.form.get("deadline"))
+            deadline = parse_date(request.form.get("deadline"))
         except ValueError:
             abort(400, "请输入有效的截止日期。")
         db.execute("UPDATE polls SET deadline = ? WHERE id = ?", (deadline, poll_id))
@@ -787,6 +895,7 @@ def change_deadline(poll_id):
 
 @app.post("/admin/polls/manage")
 def manage_polls():
+    filters = management_filters(is_admin())
     command = request.form.get("operation", "")
     operation, _, poll_id = command.partition(":")
     if operation not in ("open", "close", "delete", "confirm-delete"):
@@ -794,7 +903,7 @@ def manage_polls():
     selected = [poll_id] if poll_id else request.form.getlist("poll_id")
     if not selected:
         flash("请先选择需要操作的投票。", "error")
-        return redirect(url_for("admin"), code=303)
+        return redirect(url_for("admin", **filters), code=303)
     if any(not item.isascii() or not item.isdecimal() or len(item) > 19 for item in selected):
         abort(400, "投票操作无效。")
     ids = tuple(dict.fromkeys(int(item) for item in selected))
@@ -819,7 +928,7 @@ def manage_polls():
         if not admin_active and any(poll["creator_id"] != voter["id"] for poll in polls):
             abort(403, "你只能管理自己创建的投票。")
         if operation == "delete":
-            return render_template("confirm_delete.html", polls=polls)
+            return render_template("confirm_delete.html", polls=polls, filters=filters)
         if operation == "confirm-delete":
             db.execute(
                 f"DELETE FROM selections WHERE option_id IN (SELECT id FROM options WHERE poll_id IN ({placeholders}))",
@@ -830,7 +939,7 @@ def manage_polls():
             flash({"message": "已删除 {count} 项投票。", "values": {"count": len(ids)}})
         else:
             set_poll_status(db, polls, operation == "open")
-    return redirect(url_for("admin"), code=303)
+    return redirect(url_for("admin", **filters), code=303)
 
 
 def set_poll_status(db, polls, opening):
@@ -866,10 +975,21 @@ def admin_users():
         abort(403, "请先登录管理员账户。")
     voters = database().execute(
         """
-        SELECT id, nickname, password_hash IS NOT NULL AS registered
-        FROM voters
-        WHERE id NOT IN (SELECT voter_id FROM admin_profile)
-        ORDER BY nickname_key
+        WITH created AS (
+            SELECT creator_id, COUNT(*) AS total FROM polls GROUP BY creator_id
+        ), participated AS (
+            SELECT s.voter_id, COUNT(DISTINCT o.poll_id) AS total, MAX(s.selected_at) AS last_vote_at
+            FROM selections AS s JOIN options AS o ON o.id = s.option_id
+            GROUP BY s.voter_id
+        )
+        SELECT v.id, v.nickname, v.password_hash IS NOT NULL AS registered,
+               v.registered_at, v.last_login_at, p.last_vote_at,
+               COALESCE(c.total, 0) AS created_polls, COALESCE(p.total, 0) AS participated_polls
+        FROM voters AS v
+        LEFT JOIN created AS c ON c.creator_id = v.id
+        LEFT JOIN participated AS p ON p.voter_id = v.id
+        WHERE v.id NOT IN (SELECT voter_id FROM admin_profile)
+        ORDER BY v.nickname_key
         """
     ).fetchall()
     return render_template("admin_users.html", voters=voters)

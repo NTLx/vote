@@ -1,0 +1,12 @@
+<nav class="heading-actions management-nav" {{ lattr('aria-label', '管理面板') }}>
+    {% for panel, endpoint, label in (
+        ('profile', 'admin_personal_profile', '个人资料'),
+        ('polls', 'admin', '投票管理'),
+        ('users', 'admin_users', '用户管理')
+    ) %}
+        {% if panel != 'users' or admin_active %}
+        <a class="button {{ 'secondary-button' if panel == management_panel else 'quiet' }}"
+           href="{{ url_for(endpoint) }}"{% if panel == management_panel %} aria-current="true"{% endif %}>{{ t(label) }}</a>
+        {% endif %}
+    {% endfor %}
+</nav>
