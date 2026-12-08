@@ -43,7 +43,10 @@ whistle.addEventListener("click", () => {
 
 function showDigit(digit, previous, next, delta) {
     if (previous === next) return;
-    digit.querySelectorAll(".score-flap").forEach(flap => flap.remove());
+    for (const flap of digit.querySelectorAll(".score-flap")) {
+        flap.getAnimations().forEach(animation => animation.cancel());
+        flap.remove();
+    }
     const [top, bottom] = digit.children;
     top.firstElementChild.textContent = next;
     bottom.firstElementChild.textContent = next;
