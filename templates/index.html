@@ -44,9 +44,10 @@
                                 <span class="option-title">{{ option.label }}</span>
                                 <span class="option-count">{{ t('{count} 票', count=option.names | length) }}</span>
                             </label>
-                            <div class="option-meter" aria-hidden="true">
-                                <span style="--share: {{ ((option.names | length) / participants) if participants else 0 }}"></span>
-                            </div>
+                            <progress class="option-meter"
+                                      value="{{ option.names | length }}"
+                                      max="{{ participants if participants else 1 }}"
+                                      aria-hidden="true"></progress>
                             {% if option.names %}
                             <ol class="names" {{ lattr('aria-label', '{option}的投票昵称，按投票先后排列', option=option.label) }}>
                                 {% for name in option.names %}
