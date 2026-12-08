@@ -7,6 +7,7 @@
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#efe7d7">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1812">
     {{ site_title(page_title | default(none), custom_title | default(none)) }}
+    <link rel="icon" href="{{ url_for('favicon') }}">
     <script src="{{ url_for('static', filename='language.js') }}" defer></script>
     <link rel="preload" href="{{ url_for('static', filename='fonts/InterVariable-v4.1.woff2') }}"
           as="font" type="font/woff2" crossorigin>
