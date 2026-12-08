@@ -4,60 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6ee">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121914">
+  <meta name="theme-color" content="#f4eddf">
   <meta name="description" content="一起投票是源码公开、可自托管的投票、AA 分账和比赛记分工具。支持公开投票结果、加权均摊，以及带吹哨和局点提示的全屏记分牌。"
         data-en-content="Vote Together is a self-hosted tool for polls, weighted bill splitting, and match scoring, with a full-screen scoreboard, whistle, and game-point highlights.">
   <title data-en="Vote Together · Polls, bill splitting, and scorekeeping">一起投票 · 投票、AA 分账与记分牌</title>
   <style>
-    :root {
+:root {
       color-scheme: light;
-      --bg: #f6f6ee;
-      --card: #fff;
-      --ink: #17251c;
-      --muted: #526258;
-      --border: #d7dfd2;
-      --primary: #215439;
-      --primary-fg: #fff;
-      --primary-hover: #153e29;
-      --accent: #34734d;
-      --wash: #e8f1e3;
-      --track: #e4ece1;
-      --stage: #102a20;
-      --stage-end: #234c36;
-      --stage-ink: #e6f5d9;
-      --stage-muted: #c3d3c2;
-      --stage-line: #a1c29a36;
-      --stage-glow: #9cc57740;
-      --terminal: #14261c;
-      --terminal-head: #1b3426;
-      --terminal-border: #375744;
-      --terminal-ink: #e4f2df;
-      --shadow: #10281922;
-      --ribbon: #bfdfad;
-      --ease: cubic-bezier(.2,.7,.25,1);
-      --space: clamp(64px, 9vw, 124px);
-      font-family: Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-      line-height: 1.65;
+      --bg:#f4eddf; --card:#fffaf0; --ink:#29372c; --muted:#687365; --border:#d9ccb4;
+      --primary:#2d523b; --primary-fg:#fffaf0; --primary-hover:#203d2c; --accent:#426b4a;
+      --wash:#e3eadb; --track:#e9deca; --stage:#183628; --stage-end:#2b5039;
+      --stage-ink:#f4ecd9; --stage-muted:#d0d8c1; --stage-line:#d8c58b24; --stage-glow:#c3b16d36;
+      --terminal:#14281d; --terminal-head:#1c3827; --terminal-border:#45644b; --terminal-ink:#f0ead9;
+      --shadow:#283a281b; --ribbon:#d8c28c; --gold:#bd9253; --gold-deep:#805c2d;
+      --sage:#dce6d2; --botanical-stroke:#9b8a5b; --botanical-leaf:#84966f;
+      --ease:cubic-bezier(.22,.72,.22,1); --space:clamp(76px,9vw,132px);
+      --font-editorial:"Iowan Old Style","Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;
+      font-family:Inter,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+      line-height:1.68;
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        color-scheme: dark;
-        --bg: #121914;
-        --card: #1d2720;
-        --ink: #edf3e8;
-        --muted: #b6c4b6;
-        --border: #374b3b;
-        --primary: #bbdea8;
-        --primary-fg: #14271a;
-        --primary-hover: #d2ebc5;
-        --accent: #a8d69c;
-        --wash: #273e2d;
-        --track: #324536;
-        --stage: #11291f;
-        --stage-end: #1e3d2a;
-        --shadow: #0006;
+    :root[data-theme="dark"] {
+      color-scheme:dark; --bg:#101c15; --card:#1a2b20; --ink:#f1ead9; --muted:#b9bca9; --border:#405342;
+      --primary:#d2b477; --primary-fg:#1b2a20; --primary-hover:#e2c78e; --accent:#c2d3a5;
+      --wash:#293c2d; --track:#344a37; --stage:#11281d; --stage-end:#1e3c2a;
+      --stage-ink:#f3ead6; --stage-muted:#c4cdb9; --stage-line:#d8c58b22; --stage-glow:#c3b16d22;
+      --terminal:#0f2118; --terminal-head:#172e20; --terminal-border:#3c5b43; --terminal-ink:#f1ead9;
+      --shadow:#0006; --ribbon:#d7bd7f; --gold:#d3b477; --gold-deep:#e4c78f; --sage:#1b3022;
+      --botanical-stroke:#b49c65; --botanical-leaf:#82936a;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme]) {
+        color-scheme:dark; --bg:#101c15; --card:#1a2b20; --ink:#f1ead9; --muted:#b9bca9; --border:#405342;
+        --primary:#d2b477; --primary-fg:#1b2a20; --primary-hover:#e2c78e; --accent:#c2d3a5;
+        --wash:#293c2d; --track:#344a37; --stage:#11281d; --stage-end:#1e3c2a;
+        --stage-ink:#f3ead6; --stage-muted:#c4cdb9; --stage-line:#d8c58b22; --stage-glow:#c3b16d22;
+        --terminal:#0f2118; --terminal-head:#172e20; --terminal-border:#3c5b43; --terminal-ink:#f1ead9;
+        --shadow:#0006; --ribbon:#d7bd7f; --gold:#d3b477; --gold-deep:#e4c78f; --sage:#1b3022;
+        --botanical-stroke:#b49c65; --botanical-leaf:#82936a;
       }
     }
 
@@ -128,13 +112,7 @@
     .header-tools { display: flex; align-items: center; gap: 8px; flex: none; }
     .icon-button { width: 44px; padding: 0; color: var(--muted); }
     .icon-button:hover { color: var(--accent); }
-    .github-mark {
-      display: block;
-      width: 19px;
-      height: 19px;
-      background: currentColor;
-      mask: url("data:image/png;base64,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") center / contain no-repeat;
-    }
+    .github-mark { display:block; width:19px; height:19px; flex:none; }
     .language-button { min-width: 52px; padding-inline: 9px; }
     .arrow { transition: transform .3s var(--ease); }
     .button:hover .arrow { transform: translateX(3px); }
@@ -349,6 +327,113 @@
       .demo-stage, .terminal, .feature { break-inside: avoid; }
       pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     }
+ 
+    /* Handcrafted Editorial — paper, ink, forest green and botanical details */
+    :root { --forest:var(--accent); --gold-soft:var(--wash); }
+    body {
+      background:radial-gradient(ellipse at 8% 0%,#c4a46b18 0,transparent 34rem),
+        radial-gradient(ellipse at 94% 32%,#8e9c7410 0,transparent 32rem),
+        repeating-linear-gradient(118deg,transparent 0 8px,#8b744008 8px 9px),var(--bg);
+      text-rendering:optimizeLegibility;
+    }
+    .site-header { background:var(--bg); }
+    .brand-mark { border:1px solid var(--primary); border-radius:10px 13px 9px 12px; transform:rotate(-2deg); box-shadow:2px 3px 0 -1px var(--gold); font-family:var(--font-editorial); }
+    .button { border-radius:9px 12px 10px 11px; box-shadow:0 2px 0 #76623b0b; }
+    .button:not(:disabled):hover { box-shadow:0 5px 12px var(--shadow); }
+    .theme-button svg { width:18px; height:18px; }
+    .theme-button .icon-moon { display:none; }
+    :root[data-theme="dark"] .theme-button .icon-sun { display:none; }
+    :root[data-theme="dark"] .theme-button .icon-moon { display:block; }
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme]) .theme-button .icon-sun { display:none; }
+      :root:not([data-theme]) .theme-button .icon-moon { display:block; }
+    }
+    h1,.section h2,.ballot-head h2 { font-family:var(--font-editorial); font-weight:680; }
+    h1 { letter-spacing:-.075em; line-height:1.12; }
+    .hero { gap:clamp(36px,6vw,88px); }
+    .hero h1 { font-size:clamp(3.1rem,6.2vw,5.8rem); }
+    .hero h1 span { color:var(--forest); }
+    .hero h1 .hero-first { color:var(--ink); }
+    .hero h1 span:not(.hero-first) { position:relative; width:fit-content; }
+    .hero h1 span:not(.hero-first)::after {
+      position:absolute; right:2%; bottom:-.08em; left:1%; height:7px;
+      border-top:3px solid var(--gold); border-radius:55% 25% 48% 20%;
+      content:""; transform:rotate(-1.2deg);
+    }
+    .eyebrow,.section-kicker { color:var(--gold-deep); font-size:.76rem; font-weight:800; letter-spacing:.12em; }
+    .eyebrow { margin-bottom:23px; }
+    .lead { max-width:36rem; line-height:1.9; }
+    .demo-stage { overflow:hidden; isolation:isolate; border:1px solid #bca36a55; border-radius:23px 28px 21px 26px; box-shadow:0 24px 52px -34px var(--shadow),3px 4px 0 -2px var(--gold); }
+    .demo-stage::before { background-size:27px 27px; }
+    .botanical { position:absolute; z-index:0; width:clamp(150px,22vw,250px); height:auto; pointer-events:none; opacity:.58; }
+    .botanical-hero { right:-34px; bottom:-50px; transform:rotate(-7deg); }
+    .demo-caption,.ballot { position:relative; z-index:1; }
+    .ballot { border-radius:15px 19px 14px 18px; box-shadow:0 12px 28px #07170d33,2px 3px 0 -1px #c5ae7c; }
+    .ballot::before { position:absolute; top:-2px; left:26px; width:56px; height:4px; border-radius:3px 70% 2px 45%; background:var(--gold); content:""; transform:rotate(-1deg); }
+    .pill { border:1px dashed var(--border); border-radius:7px 10px 7px 9px; }
+    .choice { border-radius:10px 13px 9px 12px; }
+    .choice:has(:checked) { border-color:var(--gold); background:var(--wash); }
+    .choice-meter span { background:linear-gradient(90deg,var(--accent),var(--gold)); }
+    .section { position:relative; }
+    .section-kicker { margin-bottom:17px; }
+    .section h2 { position:relative; width:fit-content; padding-bottom:8px; letter-spacing:-.055em; }
+    .section h2::after { position:absolute; right:-35px; bottom:4px; width:29px; height:4px; border-top:2px solid var(--gold); border-radius:50%; content:""; transform:rotate(-8deg); }
+    .section-intro { max-width:43rem; line-height:1.85; }
+    .features { gap:14px; margin-top:38px; }
+    .feature { min-height:218px; padding:clamp(20px,2.5vw,29px); border-radius:14px 18px 13px 17px; box-shadow:2px 3px 0 -1px #b39a6b22; transition:transform .22s var(--ease),border-color .22s ease,box-shadow .22s ease; }
+    .feature:nth-child(2) { transform:translateY(7px) rotate(.25deg); }
+    .feature:nth-child(3) { transform:translateY(-3px) rotate(-.25deg); }
+    .feature:nth-child(4) { transform:translateY(5px) rotate(.2deg); }
+    .feature-mark { width:42px; height:42px; margin-bottom:22px; border:1px solid var(--border); border-radius:11px 14px 10px 13px; background:var(--wash); }
+    .feature-mark svg { width:21px; height:21px; }
+    .feature h3,.step h3 { font-size:1.04rem; }
+    .feature p,.step p { font-size:.9rem; line-height:1.78; }
+    .guide .columns,.deploy .columns { grid-template-columns:minmax(0,.82fr) minmax(0,1.38fr); gap:clamp(30px,7vw,100px); }
+    .guide-intro { position:sticky; top:118px; }
+    .guide-intro .section-intro + .section-intro { margin-top:17px; }
+    .step { grid-template-columns:38px minmax(0,1fr); gap:15px; padding-bottom:25px; }
+    .step + .step { padding-top:25px; }
+    .step-number { width:32px; height:32px; border:1px solid var(--border); color:var(--gold-deep); background:var(--gold-soft); font-family:var(--font-editorial); }
+    .faq { border-radius:10px 13px 9px 12px; background:var(--card); }
+    .faq summary { min-height:49px; font-size:.9rem; }
+    .faq summary::after { color:var(--gold-deep); }
+    .faq p { font-size:.88rem; line-height:1.8; }
+    .deploy { overflow:hidden; position:relative; border-top-color:transparent; background:radial-gradient(ellipse at 4% 100%,#9da97824 0,transparent 30rem),var(--wash); }
+    .deploy .columns { align-items:center; }
+    .deploy .section-kicker { color:var(--gold-deep); }
+    .deploy-note { font-size:.92rem; }
+    .repo-link { color:var(--primary); text-decoration-thickness:1px; text-underline-offset:5px; }
+    .deploy-ornament { right:-50px; bottom:-105px; width:250px; opacity:.24; }
+    .terminal { border-radius:13px 17px 12px 16px; box-shadow:0 16px 30px -23px var(--shadow),2px 3px 0 -1px #b59a6440; }
+    .terminal-head { padding:9px 12px 9px 16px; }
+    .terminal .button { min-height:34px; border-radius:7px 10px 8px 9px; }
+    pre { padding:16px 17px; font-size:.8rem; line-height:1.75; }
+    .site-footer { border-top:1px solid var(--border); }
+    .footer-content { min-height:76px; }
+    .footer-content .brand-mark { width:25px; font-size:.95rem; }
+    @media (hover:hover) and (pointer:fine) { .feature:hover { transform:translateY(-5px) rotate(0); border-color:var(--gold); box-shadow:0 13px 24px var(--shadow); } }
+    @media (max-width:980px) { .hero { gap:30px; } .hero h1 { font-size:clamp(2.8rem,6vw,4.8rem); } .feature { min-height:190px; } }
+    @media (max-width:700px) {
+      .hero { gap:33px; } .hero h1 { font-size:clamp(2.6rem,10vw,4.4rem); }
+      .guide .columns,.deploy .columns { grid-template-columns:minmax(0,1fr); gap:35px; }
+      .guide-intro { position:static; } .features { gap:10px; margin-top:30px; }
+      .feature { min-height:0; padding:19px; } .feature:nth-child(n) { transform:none; }
+      .feature-mark { margin-bottom:15px; } .step { grid-template-columns:34px minmax(0,1fr); gap:12px; }
+      .step + .step { padding-top:21px; } .deploy-ornament { right:-100px; bottom:-105px; }
+      pre { font-size:.74rem; padding:14px; }
+    }
+    @media (max-width:430px) {
+      .features { grid-template-columns:minmax(0,1fr); }
+      .feature { display:grid; grid-template-columns:42px minmax(0,1fr); gap:4px 13px; align-items:start; }
+      .feature-mark { grid-row:span 2; margin:0; } .feature h3 { padding-top:3px; }
+      .feature p { margin:2px 0 0; } .demo-caption { align-items:flex-start; flex-direction:column; gap:2px; }
+      .demo-caption span { text-align:left; }
+    }
+    .reveal { opacity:1; transform:none; }
+    .motion-ready .reveal:not(.is-visible) { opacity:0; transform:translateY(15px); }
+    .motion-ready .reveal { transition:opacity .55s var(--ease),transform .55s var(--ease); }
+    @media (prefers-reduced-motion:reduce) { .motion-ready .reveal:not(.is-visible) { opacity:1; transform:none; } }
+
   </style>
 </head>
 <body>
@@ -367,8 +452,12 @@
         <a class="button icon-button" href="https://github.com/NTLx/vote"
            aria-label="GitHub 项目主页" data-en-aria-label="GitHub repository"
            title="GitHub 项目主页" data-en-title="GitHub repository">
-          <span class="github-mark" aria-hidden="true"></span>
+          <svg class="github-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.76-.24.76-.54v-2.1c-3.1.68-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.64-1.24-1.64-1.01-.7.08-.7.08 0 1.12.08 1.71 1.17 1.71 1.17 1 1.7 2.61 1.21 3.25.92.1-.72.39-1.21.71-1.49-2.48-.28-5.09-1.25-5.09-5.54 0-1.22.43-2.22 1.16-3-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.12 5.53.4.34.76 1.02.76 2.06v3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg>
         </a>
+<button class="button icon-button theme-button" id="theme-toggle" type="button" aria-label="切换到暗色主题" title="切换到暗色主题" aria-pressed="false">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 15.1A8.5 8.5 0 0 1 8.9 3.6 8.7 8.7 0 1 0 20.4 15.1Z"/></svg>
+        </button>
         <button class="button language-button" id="language-toggle" type="button"
                 aria-label="切换到英文" data-en-aria-label="Switch to Simplified Chinese"
                 title="切换到英文" data-en-title="Switch to Simplified Chinese"
@@ -389,6 +478,11 @@
         </div>
       </div>
       <div class="demo-stage" aria-label="投票演示" data-en-aria-label="Voting demo">
+<svg class="botanical botanical-hero" viewBox="0 0 360 430" fill="none" aria-hidden="true">
+          <g stroke="var(--botanical-stroke)" stroke-width="2" stroke-linecap="round"><path d="M28 402C93 333 127 266 156 198c25-58 51-107 116-166M85 342C61 298 40 275 12 255M112 290c43-6 75-27 103-58M139 228c-15-40-14-75-3-109M177 178c38-1 69-17 96-43M225 119c-3-34 7-64 26-87"/></g>
+          <g fill="var(--botanical-leaf)" fill-opacity=".8" stroke="var(--botanical-stroke)" stroke-width="1.1"><path d="M12 255c2-26 18-43 46-50 2 26-13 43-46 50ZM40 284c-24-1-40-14-48-38 25 0 41 12 48 38ZM85 342c-25-13-34-34-25-62 23 12 33 32 25 62ZM112 290c10-25 30-37 60-34-10 25-29 37-60 34ZM136 119c-17-21-17-45 0-71 17 21 17 45 0 71ZM139 228c-22-16-28-38-19-66 21 16 28 38 19 66ZM177 178c16-23 38-30 66-20-16 23-38 29-66 20ZM225 119c-14-24-10-47 13-68 13 24 9 47-13 68ZM251 87c3-28 20-46 49-50-3 28-19 45-49 50Z"/></g>
+          <g fill="var(--gold)" stroke="var(--botanical-stroke)" stroke-width="1"><circle cx="278" cy="34" r="6"/><circle cx="290" cy="27" r="4"/><circle cx="267" cy="22" r="4"/></g>
+        </svg>
         <div class="demo-caption"><strong data-en="Interactive demo">交互演示</strong><span data-en="Sample poll · Try changing your vote">示例投票，可反复改票</span></div>
         <section class="ballot" aria-labelledby="demo-heading">
           <div class="ballot-head">
@@ -428,26 +522,27 @@
 
     <section class="section" id="features" aria-labelledby="features-title">
       <div class="container">
+        <p class="section-kicker" data-en="01 / THREE SIMPLE TOOLS">01 / 三种轻量工具</p>
         <h2 id="features-title" data-en="Polls, bill splitting, and scorekeeping">投票、分账与比赛记分</h2>
         <p class="section-intro" data-en="For get-togethers, small teams, and communities. Guests can open shared poll results, the bill splitter, and the scoreboard.">适合朋友聚会、小团队和社区。访客可以查看分享的投票结果，也可以直接使用 AA 计算器和记分牌。</p>
         <div class="features">
           <article class="feature">
-            <div class="feature-mark" aria-hidden="true">✓</div>
+            <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
             <h3 data-en="Single or multiple choice, with public results">单选、多选，公开结果</h3>
             <p data-en="Guests can see vote totals and nicknames. Register a unique nickname to vote, change your choices, or withdraw your vote.">访客可以直接看票数和昵称。参与投票时注册一个全站唯一的昵称，之后还能改票或撤回。</p>
           </article>
           <article class="feature">
-            <div class="feature-mark" aria-hidden="true">◷</div>
+            <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3M8 16.5h2"/></svg></div>
             <h3 data-en="Flexible deadlines">截止日期，随时可调</h3>
             <p data-en="When the deadline passes, results stay visible and voting and editing are locked. Extend the deadline to resume. Renaming an option preserves its votes and voter order.">到期后保留结果，锁定投票和详情编辑。延后截止日期即可恢复；选项改名始终保留原票和排序。</p>
           </article>
           <article class="feature">
-            <div class="feature-mark" aria-hidden="true">÷</div>
+            <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 7h14M7 7l-3 6h6L7 7ZM17 7l-3 6h6l-3-6ZM7 20h10"/></svg></div>
             <h3 data-en="Split the bill with your voters">从投票名单直接分账</h3>
             <p data-en="Split among all voters or those who chose one option. Set individual weights and copy the results in one click. The amount, weights, and results stay in your browser.">按整场或单个选项均摊，支持逐人加权和一键复制。金额、权重和结果只在浏览器里计算。</p>
           </article>
           <article class="feature">
-            <div class="feature-mark" aria-hidden="true">0:0</div>
+            <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="8.5" height="16" rx="2"/><rect x="13" y="4" width="8.5" height="16" rx="2"/><path d="M6.75 9v6M17.25 9v6M4.8 12h3.9M15.3 12h3.9"/></svg></div>
             <h3 data-en="Full-screen scoreboard">全屏比赛记分牌</h3>
             <p data-en="Tap or swipe to change either score. Blow the whistle at the start of play and use game-point highlights to make the score easier to read across the court.">点按钮或滑动数字即可计分。吹哨后可查看状态，达到局点时数字变亮黄，场上也容易看清。</p>
           </article>
@@ -457,7 +552,8 @@
 
     <section class="section" id="guide" aria-labelledby="guide-title">
       <div class="container columns">
-        <div>
+        <div class="guide-intro">
+          <p class="section-kicker" data-en="02 / HOW IT WORKS">02 / 使用方式</p>
           <h2 id="guide-title" data-en="User guide">使用说明</h2>
           <p class="section-intro" data-en="Open your self-hosted site. Guests can view results, split bills, and keep score. Sign in to create a poll or vote. The app toolbar contains GitHub, Help, Language, and Management. The question mark opens this guide.">打开你自己部署的站点。访客可以看结果、算 AA 和记分，登录后即可创建投票或参与。页头图标依次是 GitHub、帮助、语言切换和管理。点击问号可打开本使用说明。</p>
           <p class="section-intro" data-en="To return to the default home page from any app page, select Vote Together next to the check mark in the upper-left corner. The home page opens the first poll in the default order. If Scoreboard is in full screen, first select Exit full screen, then select Vote Together.">从投票详情、账号、管理、AA 计算器或记分牌页面返回默认首页时，点击应用左上角带勾号的「一起投票」。首页会按默认排序打开第一项投票。记分牌处于全屏时，先点「退出全屏」，再点左上角「一起投票」。</p>
@@ -498,8 +594,13 @@
     </section>
 
     <section class="section deploy" id="deploy" aria-labelledby="deploy-title">
+<svg class="botanical deploy-ornament" viewBox="0 0 360 430" fill="none" aria-hidden="true">
+        <g stroke="var(--botanical-stroke)" stroke-width="2" stroke-linecap="round"><path d="M28 402C93 333 127 266 156 198c25-58 51-107 116-166M85 342C61 298 40 275 12 255M112 290c43-6 75-27 103-58"/></g>
+        <g fill="var(--botanical-leaf)" fill-opacity=".75" stroke="var(--botanical-stroke)" stroke-width="1.1"><path d="M12 255c2-26 18-43 46-50 2 26-13 43-46 50ZM40 284c-24-1-40-14-48-38 25 0 41 12 48 38ZM85 342c-25-13-34-34-25-62 23 12 33 32 25 62ZM112 290c10-25 30-37 60-34-10 25-29 37-60 34"/></g>
+      </svg>
       <div class="container columns">
-        <div>
+        <div class="deploy-copy">
+          <p class="section-kicker" data-en="03 / YOUR OWN SERVER">03 / 自行部署</p>
           <h2 id="deploy-title" data-en="Deploy with Docker">Docker 部署</h2>
           <p class="section-intro"><span data-en="Install Docker Compose on a Linux host and start from the sample configuration. SQLite stores its data in the local">准备好 Docker Compose，在 Linux 主机上从示例文件开始。SQLite 数据会保存在本地</span> <code>./data</code> <span data-en="directory.">目录。</span></p>
           <p class="deploy-note"><span data-en="Before first launch, open">首次启动前，在</span> <code>.env</code> <span data-en="and set">中设置</span> <code>ADMIN_PASSWORD</code> <span data-en="and">和</span> <code>SECRET_KEY</code><span data-en=" using separate random values. After starting, open ">，两者使用独立的随机值。启动后在本机打开 </span><code>http://localhost:56789/</code><span data-en=" on your machine.">。</span></p>
@@ -507,7 +608,7 @@
           <p class="deploy-note" data-en="To update a source-based deployment, get the latest source, rerun the startup command, and check the container and the app’s /healthz endpoint.">已有源码部署可在更新源码后重新运行启动命令，再检查容器状态和应用的 /healthz 端点。</p>
           <a class="repo-link" href="https://github.com/NTLx/vote#docker-compose-部署"><span data-en="Read the full deployment guide">查看完整部署说明</span><span aria-hidden="true">↗</span></a>
         </div>
-        <div>
+        <div class="terminal-stack">
           <div class="terminal">
             <div class="terminal-head"><span data-en="Prepare local configuration">准备本地配置</span><button class="button" type="button" data-copy="setup" title="复制配置命令" data-en-title="Copy setup commands">复制命令</button></div>
             <pre><code id="setup">git clone https://github.com/NTLx/vote.git
@@ -532,7 +633,7 @@ install -m 600 .env.example .env</code></pre>
       <a class="button icon-button" href="https://github.com/NTLx/vote"
          aria-label="GitHub 项目主页" data-en-aria-label="GitHub repository"
          title="GitHub 项目主页" data-en-title="GitHub repository">
-        <span class="github-mark" aria-hidden="true"></span>
+        <svg class="github-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.76-.24.76-.54v-2.1c-3.1.68-3.76-1.32-3.76-1.32-.5-1.29-1.24-1.64-1.24-1.64-1.01-.7.08-.7.08 0 1.12.08 1.71 1.17 1.71 1.17 1 1.7 2.61 1.21 3.25.92.1-.72.39-1.21.71-1.49-2.48-.28-5.09-1.25-5.09-5.54 0-1.22.43-2.22 1.16-3-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.12 5.53.4.34.76 1.02.76 2.06v3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg>
       </a>
     </div>
   </footer>
@@ -560,6 +661,8 @@ install -m 600 .env.example .env</code></pre>
         selected: "已选中",
         copySuccess: "命令已复制到剪贴板。",
         copyFallback: "命令已选中，可手动复制。",
+        switchLight: "切换到亮色主题",
+        switchDark: "切换到暗色主题",
       },
       en: {
         voters: count => `${count} participants`,
@@ -574,10 +677,15 @@ install -m 600 .env.example .env</code></pre>
         selected: "Selected",
         copySuccess: "Command copied to the clipboard.",
         copyFallback: "Command selected. You can copy it manually.",
+        switchLight: "Switch to light theme",
+        switchDark: "Switch to dark theme",
       },
     };
     const languageToggle = document.getElementById("language-toggle");
     const languageKey = "ntlx-vote-site-language";
+    const themeKey = "ntlx-vote-site-theme";
+    const themeToggle = document.getElementById("theme-toggle");
+    const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
     const form = document.getElementById("demo-form");
     const submit = document.getElementById("demo-submit");
     const demoStatus = document.getElementById("demo-status");
@@ -590,6 +698,25 @@ install -m 600 .env.example .env</code></pre>
     let currentVote = null;
     let demoMessage = "";
     let clipboardMessage = "";
+
+    function activeTheme() {
+      return document.documentElement.dataset.theme || (colorScheme.matches ? "dark" : "light");
+    }
+    function updateThemeControl() {
+      const dark = activeTheme() === "dark";
+      const label = messages[language][dark ? "switchLight" : "switchDark"];
+      themeToggle.setAttribute("aria-label", label);
+      themeToggle.title = label;
+      themeToggle.setAttribute("aria-pressed", String(dark));
+      document.querySelector('meta[name="theme-color"]').content = dark ? "#101c15" : "#f4eddf";
+    }
+    function setTheme(theme, persist) {
+      document.documentElement.dataset.theme = theme;
+      if (persist) {
+        try { localStorage.setItem(themeKey, theme); } catch { /* Theme still changes for this page. */ }
+      }
+      updateThemeControl();
+    }
 
     function updateDemoButton() {
       submit.disabled = !form.elements.destination.value || form.elements.destination.value === currentVote;
@@ -626,14 +753,28 @@ install -m 600 .env.example .env</code></pre>
       for (const item of translatedAttributes) item.element.setAttribute(item.name, item[variant]);
       renderDemo();
       renderClipboard();
+      updateThemeControl();
     }
 
     try {
+      const savedTheme = localStorage.getItem(themeKey);
+      if (savedTheme === "light" || savedTheme === "dark") document.documentElement.dataset.theme = savedTheme;
       setLanguage(localStorage.getItem(languageKey));
     } catch {
       setLanguage("zh-CN");
+      updateThemeControl();
     }
     languageToggle.disabled = false;
+    themeToggle.addEventListener("click", () => {
+      setTheme(activeTheme() === "dark" ? "light" : "dark", true);
+    });
+    if (typeof colorScheme.addEventListener === "function") {
+      colorScheme.addEventListener("change", () => {
+        let savedTheme = null;
+        try { savedTheme = localStorage.getItem(themeKey); } catch { /* Follow the system preference. */ }
+        if (savedTheme !== "light" && savedTheme !== "dark") updateThemeControl();
+      });
+    }
     languageToggle.addEventListener("click", () => {
       setLanguage(language === "en" ? "zh-CN" : "en");
       try { localStorage.setItem(languageKey, language); } catch { /* The current page still switches. */ }
@@ -674,22 +815,26 @@ install -m 600 .env.example .env</code></pre>
       });
     }
 
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if ("IntersectionObserver" in window) {
-      const sections = document.querySelectorAll("main .section");
+      const sections = document.querySelectorAll("main .section, .feature, .step, .terminal");
       const links = document.querySelectorAll(".top-nav a[href^='#']");
+      if (!reducedMotion.matches) document.documentElement.classList.add("motion-ready");
       const observer = new IntersectionObserver(entries => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          if (!entry.target.id) continue;
           for (const link of links) {
-            if (link.hash === "#" + entry.target.id) {
-              link.setAttribute("aria-current", "location");
-            } else {
-              link.removeAttribute("aria-current");
-            }
+            if (link.hash === "#" + entry.target.id) link.setAttribute("aria-current", "location");
+            else link.removeAttribute("aria-current");
           }
         }
-      }, { rootMargin: "-24% 0px -48% 0px" });
-      for (const section of sections) observer.observe(section);
+      }, { rootMargin: "-12% 0px -42% 0px", threshold: .08 });
+      for (const section of sections) {
+        section.classList.add("reveal");
+        observer.observe(section);
+      }
     }
   </script>
 </body>
