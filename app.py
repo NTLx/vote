@@ -282,9 +282,10 @@ def index(poll_id=None):
                 if row["voter_id"] == voter_id:
                     option["selected"] = True
 
+    max_vote_count = max((len(option["names"]) for option in options.values()), default=0)
     return render_template(
         "index.html", polls=polls, poll=poll, options=list(options.values()),
-        voter=voter, participants=len(participants),
+        voter=voter, participants=len(participants), max_vote_count=max_vote_count,
         admin_active=is_admin(), can_create=is_admin() or (voter and voter["registered"]),
         can_edit=poll and can_edit_poll(poll, voter),
     )
