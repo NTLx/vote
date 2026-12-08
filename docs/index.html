@@ -511,19 +511,19 @@
               <label class="choice" data-voters="小林、晓晓、阿澈" data-voters-en="Xiaolin, Xiaoxiao, Ache" data-count="3">
                 <input type="radio" name="destination" value="park" required>
                 <span class="choice-title" data-en="Picnic in the park">公园野餐</span><span class="choice-count">3 票</span>
-                <span class="choice-meter" aria-hidden="true"><span style="--share:50"></span></span>
+                <span class="choice-meter" aria-hidden="true"><span style="--share:100"></span></span>
                 <span class="choice-names">小林、晓晓、阿澈</span>
               </label>
               <label class="choice" data-voters="小郭、阿宁" data-voters-en="Xiaoguo, Aning" data-count="2">
                 <input type="radio" name="destination" value="hike">
                 <span class="choice-title" data-en="A hike nearby">近郊徒步</span><span class="choice-count">2 票</span>
-                <span class="choice-meter" aria-hidden="true"><span style="--share:33.333"></span></span>
+                <span class="choice-meter" aria-hidden="true"><span style="--share:66.667"></span></span>
                 <span class="choice-names">小郭、阿宁</span>
               </label>
               <label class="choice" data-voters="佳佳" data-voters-en="Jiajia" data-count="1">
                 <input type="radio" name="destination" value="games">
                 <span class="choice-title" data-en="Board game meetup">桌游聚会</span><span class="choice-count">1 票</span>
-                <span class="choice-meter" aria-hidden="true"><span style="--share:16.667"></span></span>
+                <span class="choice-meter" aria-hidden="true"><span style="--share:33.333"></span></span>
                 <span class="choice-names">佳佳</span>
               </label>
             </fieldset>
@@ -744,13 +744,17 @@ install -m 600 .env.example .env</code></pre>
     function renderDemo() {
       const copy = messages[language];
       const voters = baseVoters + Number(currentVote !== null);
-      for (const choice of choices) {
+      const results = choices.map(choice => {
         const selected = choice.querySelector("input").value === currentVote;
         const count = Number(choice.dataset.count) + Number(selected);
+        return { choice, selected, count };
+      });
+      const maxVoteCount = Math.max(1, ...results.map(({ count }) => count));
+      for (const { choice, selected, count } of results) {
         const names = language === "en" ? choice.dataset.votersEn : choice.dataset.voters;
         choice.querySelector(".choice-count").textContent = copy.votes(count);
         choice.querySelector(".choice-names").textContent = names + (selected ? copy.you : "");
-        choice.querySelector(".choice-meter span").style.setProperty("--share", count / voters * 100);
+        choice.querySelector(".choice-meter span").style.setProperty("--share", count / maxVoteCount * 100);
       }
       document.getElementById("demo-total").textContent = copy.voters(voters);
       submit.textContent = currentVote ? copy.revote : copy.vote;
