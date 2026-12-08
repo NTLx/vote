@@ -23,7 +23,6 @@
     --error-ink: #7d2f19;
     --line-subtle: #e8ede8;
     --shadow-card: 0 16px 40px #1b3a290a, 0 2px 8px #1b3a2908;
-    --shadow-hover: 0 18px 42px #1b3a2914, 0 4px 12px #1b3a290a;
     --radius-card: 22px;
     --radius-control: 12px;
     --motion-fast: 140ms;
@@ -60,7 +59,6 @@
         --error-ink: #ffc6b1;
         --line-subtle: #2b3a30;
         --shadow-card: 0 16px 40px #0004, 0 2px 8px #0002;
-        --shadow-hover: 0 18px 42px #0006, 0 4px 12px #0003;
     }
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -255,7 +253,6 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     .button:not(:disabled):hover { transform: translateY(-1px); }
     .primary-button:not(:disabled):hover { box-shadow: 0 6px 16px var(--shadow); }
     .option:hover { border-color: var(--input-line); }
-    .card:has(.poll-list a:hover) { border-color: var(--line-subtle); }
 }
 .stack { margin-top: 16px; }
 .stack label { display: block; font-weight: 600; }
@@ -344,7 +341,6 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     top: 0;
     z-index: 1;
     margin-bottom: 14px;
-    padding-block: 8px;
     width: fit-content;
     max-width: 100%;
     padding: 6px;
@@ -373,7 +369,13 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .management-date-range label { color: var(--muted); font-size: .875rem; font-weight: 400; }
 .management-date-range input { min-width: 0; }
 .user-list-note { margin-bottom: 16px; }
-.user-row + .user-row { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+.user-row {
+    padding: 16px;
+    border: 1px solid var(--line-subtle);
+    border-radius: 16px;
+    background: var(--option);
+}
+.user-row + .user-row { margin-top: 12px; }
 .user-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
 .user-details {
     display: grid;
@@ -392,7 +394,16 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .editor fieldset.stack { margin: 0; }
 .editor fieldset legend { margin-bottom: 0; }
 #aa-copy-text[hidden] { display: none; }
-.split-weights { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.layout:has(#split-form) {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+    gap: 20px;
+}
+.split-weights {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    background: var(--option);
+}
 .split-weights summary { cursor: pointer; font-weight: 650; }
 .split-weights > p { margin-block: 8px 12px; }
 .split-rows { display: grid; gap: 8px; margin-block: 12px; }
@@ -405,8 +416,22 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 }
 .split-row input { max-width: 9rem; }
 .split-results { list-style: none; padding: 0; }
-.split-results li { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-.split-results strong { text-align: right; }
+.split-results li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-subtle);
+    border-radius: 12px;
+    background: var(--option);
+}
+.split-results strong {
+    flex: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.05rem;
+}
 .split-results + .stack .button { justify-self: start; }
 #split-scope > p { margin-top: 8px; }
 #calculate-split:disabled { opacity: .55; cursor: default; }
@@ -423,7 +448,8 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     margin-top: 16px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: 14px;
+    background: var(--option);
 }
 .batch-select { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .batch-select[hidden] { display: none; }
@@ -446,4 +472,8 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important;
     }
+}
+
+@media (max-width: 720px) {
+    .layout:has(#split-form) { grid-template-columns: minmax(0, 1fr); }
 }
