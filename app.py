@@ -26,6 +26,7 @@ app.config.update(
 ADMIN_USERNAME = os.environ["ADMIN_USERNAME"]
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 DATABASE = Path(os.environ.get("VOTE_DATABASE", "/data/vote.sqlite3"))
+PUBLIC_ORIGIN = os.environ.get("VOTE_PUBLIC_ORIGIN", "").rstrip("/")
 POLL_TIMEZONE = ZoneInfo("Asia/Shanghai")
 SQL_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
 POLL_STATUS = """
@@ -283,11 +284,14 @@ def index(poll_id=None):
                     option["selected"] = True
 
     max_vote_count = max((len(option["names"]) for option in options.values()), default=0)
+    share_url = url_for("index", poll_id=poll_id, _external=not PUBLIC_ORIGIN)
+    share_image_url = url_for("static", filename="vote-share.png", _external=not PUBLIC_ORIGIN)
     return render_template(
         "index.html", polls=polls, poll=poll, options=list(options.values()),
         voter=voter, participants=len(participants), max_vote_count=max_vote_count,
         admin_active=is_admin(), can_create=is_admin() or (voter and voter["registered"]),
         can_edit=poll and can_edit_poll(poll, voter),
+        share_url=PUBLIC_ORIGIN + share_url, share_image_url=PUBLIC_ORIGIN + share_image_url,
     )
 
 

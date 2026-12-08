@@ -1,5 +1,21 @@
 {% extends "base.html" %}
 {% set custom_title = poll.title if poll else none %}
+{% block head %}
+    {% set site_name = tr('一起投票') %}
+    {% set share_title = custom_title ~ ' · ' ~ site_name if custom_title else site_name %}
+    {% set share_description = (poll.description | trim if poll else '') or tr('查看投票选项和结果，登录后参与投票。') %}
+    <meta name="description" content="{{ share_description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ site_name }}">
+    <meta property="og:title" content="{{ share_title }}">
+    <meta property="og:description" content="{{ share_description }}">
+    <meta property="og:url" content="{{ share_url }}">
+    <meta property="og:image" content="{{ share_image_url }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="400">
+    <meta property="og:image:height" content="400">
+    <meta property="og:image:alt" content="{{ tr('深绿色方块上的浅色勾号') }}">
+{% endblock %}
 {% block content %}
 {% set can_vote = voter and voter.registered %}
 {% set poll_id = poll.id if poll else none %}

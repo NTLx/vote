@@ -6,6 +6,7 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      VOTE_PUBLIC_ORIGIN: ${VOTE_PUBLIC_ORIGIN:-}
     ports:
       - "${VOTE_BIND:-0.0.0.0}:${VOTE_PORT:-56789}:8000"
     volumes:

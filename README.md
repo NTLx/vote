@@ -26,6 +26,8 @@ docker compose up -d --build --wait
 
 已有部署可在更新源码后再次执行 `docker compose up -d --build --wait`。用 `docker compose ps` 确认容器健康，再运行 `curl -fsS http://127.0.0.1:56789/healthz` 并打开受影响的页面检查功能。
 
+首页和投票直达页提供包含标题、说明和缩略图的 Open Graph 分享预览。经 HTTPS 反向代理对外分享时，可在 Compose 服务的 `environment` 中加入 `VOTE_PUBLIC_ORIGIN: ${VOTE_PUBLIC_ORIGIN:-}`（示例已包含），并在 `.env` 中把 `VOTE_PUBLIC_ORIGIN` 设为公开地址的协议和域名，例如 `https://vote.example.com`。站点和图片都应允许访客直接访问。分享某一项投票时，使用 `/polls/<id>` 直达链接。
+
 普通用户和管理员可从首页「登录」或通过页头齿轮图标进入管理界面，两处共用登录状态。页头图标依次打开 GitHub、帮助与使用说明、语言切换和管理界面。管理员账户与密码由 Compose 通过 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD` 注入。SQLite 存放于 `./data/vote.sqlite3`，重建容器时保留。保留同一 `SECRET_KEY` 可维持已有浏览器会话，轮换会让已有会话失效。本地 `compose.yaml`、`.env` 和数据目录均排除在 Git 和镜像构建上下文之外。已有部署如果仍跟踪 `compose.yaml`，请在拉取此变更前备份本地配置，拉取后恢复到原路径。
 
 容器内 Gunicorn 使用 `/tmp/vote-gunicorn.ctl` 作为管理套接字。可运行 `docker compose exec vote gunicornc -s /tmp/vote-gunicorn.ctl -c 'show workers'` 查看工作进程。

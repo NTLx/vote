@@ -26,6 +26,8 @@ Open `http://localhost:56789/`, or use the server's address and port `56789` fro
 
 To update an existing deployment, update the source and rerun `docker compose up -d --build --wait`. Check that the container is healthy with `docker compose ps`, run `curl -fsS http://127.0.0.1:56789/healthz`, and verify the affected pages.
 
+The home page and direct poll pages provide Open Graph previews with a title, description, and thumbnail. When sharing a site behind an HTTPS reverse proxy, add `VOTE_PUBLIC_ORIGIN: ${VOTE_PUBLIC_ORIGIN:-}` to the Compose service's `environment` if needed, then set `VOTE_PUBLIC_ORIGIN` in `.env` to the public origin, such as `https://vote.example.com`. The site and its thumbnail should both be reachable by guests. Use the `/polls/<id>` link to share a specific poll.
+
 Users and administrators share the same sign-in session across the home page and the management page. The header icons open GitHub, Help, the language switcher, and Management. Compose reads the administrator credentials from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Rebuilding the container preserves the SQLite database at `./data/vote.sqlite3`. Keep the same `SECRET_KEY` to preserve current browser sessions. Changing it invalidates those sessions.
 
 The local `compose.yaml`, `.env`, and data directory stay outside Git and the Docker build context. If an older checkout still tracks `compose.yaml`, back up your local configuration before pulling the update and restore it afterward.
