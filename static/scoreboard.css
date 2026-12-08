@@ -165,7 +165,6 @@ body:has(.score-viewport) { overflow: hidden; }
     perspective: 2.2em;
     flex: none;
     color: var(--score-ink);
-    text-shadow: 0 2px 0 #0005, 0 10px 16px #0005;
     font: 700 min(85cqw, 116cqh) / .84 Arial, sans-serif;
     font-variant-numeric: tabular-nums;
 }
@@ -185,6 +184,7 @@ body:has(.score-viewport) { overflow: hidden; }
 .score-half > span { position: absolute; inset-inline: 0; }
 .score-top, .score-top > span { top: 0; }
 .score-bottom, .score-bottom > span { bottom: 0; }
+.score-half > span { text-shadow: 0 2px 0 #0005, 0 10px 16px #0005; }
 .score-top {
     border-radius: .055em .055em 0 0;
     background: var(--flap-top);

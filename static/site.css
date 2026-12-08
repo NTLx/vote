@@ -112,7 +112,6 @@ select:focus-visible, textarea:focus-visible {
 .site-header {
     border-bottom: 1px solid var(--line-subtle);
     background: var(--header-bg);
-
 }
 .header-inner, .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .header-inner { min-height: 76px; }
@@ -445,7 +444,6 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     border-radius: 16px;
     background: var(--surface-raised);
     box-shadow: var(--shadow-card);
-
 }
 .management-nav .button { min-height: 40px; border-radius: 10px; }
 .management-nav .button[aria-current="true"] {
