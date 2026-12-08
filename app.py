@@ -166,6 +166,8 @@ def response_headers(response):
         response.headers["Content-Security-Policy"] += "; media-src 'self'"
     if request.endpoint == "static" and request.path.startswith("/static/fonts/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        if request.path.endswith(".woff2"):
+            response.headers["Content-Type"] = "font/woff2"
     elif request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     return response
