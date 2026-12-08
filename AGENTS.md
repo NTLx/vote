@@ -6,8 +6,8 @@
 
 - 改产品行为或核对验收标准，读 [项目需求与约束](项目需求与约束.md) 的相关章节。第 8 节记录需求演变，现行规则在正文。
 - 改投票、账号或管理功能，从 [app.py](app.py)、[schema.sql](schema.sql) 和 [templates/](templates/) 入手。应用双语文案在 [translations.json](translations.json)，交互与样式在 [static/](static/)。
-- 改 AA 或记分牌，读需求第 5 节，从 [AA 脚本](static/split.js) 或 [记分牌脚本](static/scoreboard.js) 及对应模板入手。
-- 改官网内容或交互，编辑独立的 [docs/index.html](docs/index.html)。操作方式变化时，同步相关的 [README](README.md) 和官网使用说明。
+- 改 AA 计算，读需求第 5.1 节和 [AA 脚本](static/split.js)。改记分牌布局或交互，读需求第 5.2 节及 [记分牌模板](templates/scoreboard.html)、[样式](static/scoreboard.css) 和 [脚本](static/scoreboard.js)。
+- 改官网内容或交互，编辑独立的 [docs/index.html](docs/index.html)。用户操作或提示变化时，同步 [中文 README](README.md)、[英文 README](README_EN.md) 和官网使用说明。
 - 部署、排障或发布镜像，先读 [README](README.md) 的相应章节，再核对 [Dockerfile](Dockerfile)、[Compose 示例](compose.example.yaml) 或 [镜像工作流](.github/workflows/docker-image.yml)。
 
 ## 执行约束
@@ -20,6 +20,6 @@
 ## 验证与发布
 
 - 完成前运行 `git diff --check`。应用改动用 `docker compose build` 验证构建。写入、删除、权限和迁移场景使用临时测试库，并核对最终记录。
-- 改记分牌交互时，在浏览器验证普通和全屏模式的按钮反馈、触摸计分和翻页方向，并按需求第 9 节核对受影响的状态。
+- 改记分牌时，按需求第 9 节验证普通和全屏模式。布局变更核对横竖屏字形与按钮对齐。交互变更连测吹哨、点按加减分和滑动，确认每次操作都生效。
 - 部署应用后检查 `docker compose ps` 和 `curl -fsS http://127.0.0.1:56789/healthz`，再验证受影响的页面或操作。
 - 推送 `main` 会触发 GHCR 的 amd64/arm64 `latest` 构建，GitHub Pages 从 `main:/docs` 发布。交付涉及发布时，核对远端提交和对应的镜像或公开页面。

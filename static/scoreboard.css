@@ -1,7 +1,17 @@
-main.shell:has(.scoreboard) {
+body:has(main > .scoreboard) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+main.shell:has(> .scoreboard) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     width: calc(100% - clamp(16px, 4vw, 56px));
     max-width: none;
-    padding-block: clamp(8px, 2vw, 24px);
+    padding-block: clamp(6px, 1.5vmin, 18px);
 }
 
 .scoreboard {
@@ -12,10 +22,10 @@ main.shell:has(.scoreboard) {
     --score-ink: #f5eedc;
     --score-gold: #f0cd7c;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    gap: clamp(8px, 2vmin, 24px);
-    height: max(260px, calc(100svh - 125px));
-    padding: clamp(8px, 2vw, 26px);
+    flex: 1;
+    grid-template-rows: auto minmax(112px, 1fr) auto;
+    gap: clamp(6px, 1.5vmin, 16px);
+    padding: clamp(6px, 1.5vmin, 18px);
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: linear-gradient(145deg, var(--surface-raised), var(--surface));
@@ -31,6 +41,7 @@ main.shell:has(.scoreboard) {
     border: 0;
     border-radius: 0;
     box-shadow: none;
+    overflow-y: auto;
 }
 
 .scoreboard.score-viewport {
@@ -41,7 +52,7 @@ main.shell:has(.scoreboard) {
 
 body:has(.score-viewport) { overflow: hidden; }
 
-.score-toolbar, .score-tools {
+.score-toolbar, .score-heading, .score-tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -49,7 +60,8 @@ body:has(.score-viewport) { overflow: hidden; }
 }
 .score-toolbar { justify-content: space-between; }
 .score-toolbar h1 { font-size: clamp(1.2rem, 2.4vw, 1.9rem); }
-.score-tools { max-width: 100%; }
+.score-heading { flex: 1 1 auto; }
+.score-heading, .score-tools { max-width: 100%; }
 .score-target {
     display: inline-flex;
     align-items: center;
@@ -58,8 +70,7 @@ body:has(.score-viewport) { overflow: hidden; }
     font-size: .875rem;
     font-weight: 650;
 }
-.score-target input {
-    width: 4.5rem;
+.score-target select, #score-target-custom {
     min-height: 44px;
     padding: 6px 8px;
     border: 1px solid var(--input-line);
@@ -70,7 +81,8 @@ body:has(.score-viewport) { overflow: hidden; }
     font: inherit;
     font-size: 1rem;
 }
-.score-target input:invalid { border-color: var(--error-ink); }
+#score-target-custom { width: 4.25rem; }
+#score-target-custom:invalid { border-color: var(--error-ink); }
 .scoreboard .button {
     gap: 6px;
     padding: 6px 10px;
@@ -78,31 +90,29 @@ body:has(.score-viewport) { overflow: hidden; }
     background: var(--neutral);
     touch-action: manipulation;
     transition: background-color var(--motion-fast) var(--ease-standard),
-                border-color var(--motion-fast) var(--ease-standard),
-                transform var(--motion-fast) var(--ease-standard);
+                border-color var(--motion-fast) var(--ease-standard);
 }
-.scoreboard .button:hover { background: var(--wash); }
-.scoreboard .button:active { transform: scale(.96); background: var(--wash-hover); }
+.scoreboard .button:is(:hover, :active) { transform: none; }
 .score-display .score-button {
     border-color: #c6a365;
     color: #20291e;
     background: linear-gradient(145deg, #f0dfb6, #c8a15f);
     box-shadow: inset 0 1px 0 #ffffff88, 0 4px 10px #0004;
 }
-.score-display .score-button:hover { background: linear-gradient(145deg, #f6e8c7, #d4b273); }
-.score-display .score-button:active { background: #b68c4c; }
-.score-whistle-state {
-    padding: 5px 11px;
-    border: 1px solid var(--line-subtle);
-    border-radius: 8px 11px 8px 10px;
-    color: var(--muted);
-    background: var(--neutral);
-    font-size: .82rem;
-    font-weight: 700;
-    letter-spacing: .02em;
+@media (hover: hover) {
+    .scoreboard .button:hover { background: var(--wash); }
+    .score-display .score-button:hover { background: linear-gradient(145deg, #f6e8c7, #d4b273); }
 }
-.scoreboard.whistle-blown #score-whistle,
-.scoreboard.whistle-blown .score-whistle-state {
+.scoreboard .button:active { background: var(--wash-hover); }
+.score-display .score-button:active { background: #b68c4c; }
+#score-whistle {
+    flex: 1 1 44px;
+    min-width: min-content;
+    max-width: clamp(92px, 24vw, 320px);
+    min-height: clamp(44px, 5vmin, 60px);
+    white-space: nowrap;
+}
+#score-whistle.is-blown {
     border-color: var(--score-gold);
     color: #20291e;
     background: linear-gradient(135deg, #f0d998, #c69b55);
@@ -113,11 +123,8 @@ body:has(.score-viewport) { overflow: hidden; }
 .scoreboard.is-expanded .score-collapse-icon { display: inline; }
 
 .score-display {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(10px, 4vw, 56px) minmax(0, 1fr);
-    align-items: stretch;
-    min-height: 0;
-    padding: clamp(12px, 2.2vw, 30px);
+    container-type: size;
+    padding: clamp(4px, 1.2vmin, 14px);
     border: 1px solid #496453;
     border-radius: 15px 19px 14px 18px;
     background:
@@ -126,47 +133,53 @@ body:has(.score-viewport) { overflow: hidden; }
         linear-gradient(145deg, #1b3023, #102017);
     box-shadow: inset 0 1px 0 #ffffff15, 0 18px 44px #101d1740;
 }
+.score-teams {
+    --side-gap: clamp(4px, 1vw, 16px);
+    --button-height: 44px;
+    --digit-gap: clamp(2px, .45vw, 8px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(10px, 3cqw, 44px) minmax(0, 1fr);
+    height: 100%;
+}
 .score-side {
-    display: flex;
-    align-items: stretch;
-    gap: clamp(4px, 1vw, 16px);
+    --button-width: clamp(44px, 5vw, 70px);
+    --column-width: min(calc((100cqw - var(--digit-gap)) / 2),
+        max(var(--button-width), calc(.9 * (100cqh - var(--side-gap) - var(--button-height)))));
+    container-type: size;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) var(--button-height);
+    row-gap: var(--side-gap);
     min-width: 0;
 }
-.score-side:last-child { flex-direction: row-reverse; }
-.score-controls {
+.score-face, .score-controls {
     display: grid;
-    align-content: space-between;
-    padding-block: 2px;
-    flex: none;
+    grid-template-columns: repeat(2, var(--column-width));
+    justify-content: center;
+    column-gap: var(--digit-gap);
 }
+.score-controls { justify-items: center; }
 .scoreboard .score-button {
-    width: clamp(44px, 5vw, 70px);
+    width: min(100%, var(--button-width));
+    min-height: var(--button-height);
     padding: 0;
     font-size: clamp(1.55rem, 3vw, 2.8rem);
     line-height: 1;
 }
 .score-face {
     container-type: size;
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    justify-content: center;
+    grid-template-rows: minmax(0, 1fr);
     align-items: center;
-    gap: clamp(2px, .45vw, 8px);
     touch-action: none;
     user-select: none;
 }
 .score-digit {
     --flap-top: var(--score-top);
     --flap-bottom: var(--score-bottom);
+    container-type: size;
     position: relative;
-    width: .56em;
-    height: .84em;
-    perspective: 2.2em;
-    flex: none;
+    height: min(100%, 85cqw);
+    perspective: 250cqh;
     color: var(--score-ink);
-    font: 700 min(85cqw, 116cqh) / .84 Arial, sans-serif;
-    font-variant-numeric: tabular-nums;
 }
 .score-side.is-leading .score-digit {
     --flap-top: var(--score-leading-top);
@@ -179,19 +192,27 @@ body:has(.score-viewport) { overflow: hidden; }
     height: 50%;
     overflow: hidden;
     backface-visibility: hidden;
-    text-align: center;
 }
-.score-half > span { position: absolute; inset-inline: 0; }
-.score-top, .score-top > span { top: 0; }
-.score-bottom, .score-bottom > span { bottom: 0; }
-.score-half > span { text-shadow: 0 2px 0 #0005, 0 10px 16px #0005; }
+.score-half > span {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    white-space: nowrap;
+    font: 700 min(calc(90cqw / var(--score-ink-width, .75)), calc(90cqh / var(--score-ink-height, .8))) / 1 Inter, Arial, sans-serif;
+    font-optical-sizing: none;
+    translate: calc(-50% + var(--ink-x, 0px)) calc(-50% + var(--ink-y, 0px));
+    text-shadow: 0 .015em 0 #0005, 0 .033em .05em #0005;
+}
+.score-top { top: 0; }
+.score-bottom { bottom: 0; }
+.score-bottom > span { top: 0; }
 .score-top {
-    border-radius: .055em .055em 0 0;
+    border-radius: 5cqw 5cqw 0 0;
     background: var(--flap-top);
     transform-origin: center bottom;
 }
 .score-bottom {
-    border-radius: 0 0 .055em .055em;
+    border-radius: 0 0 5cqw 5cqw;
     background: var(--flap-bottom);
     transform-origin: center top;
 }
@@ -210,6 +231,7 @@ body:has(.score-viewport) { overflow: hidden; }
     align-self: center;
     justify-content: center;
     gap: clamp(8px, 4vmin, 38px);
+    margin-block-end: calc(var(--button-height) + var(--side-gap));
     color: var(--score-gold);
 }
 .score-colon::before, .score-colon::after {
@@ -223,6 +245,7 @@ body:has(.score-viewport) { overflow: hidden; }
     text-align: center;
     color: var(--muted);
     font-size: .84rem;
+    line-height: 1.35;
     letter-spacing: .015em;
 }
 .score-sr-only {
@@ -234,18 +257,36 @@ body:has(.score-viewport) { overflow: hidden; }
     white-space: nowrap;
 }
 
-@media (max-width: 480px) and (orientation: portrait) {
-    .score-side, .score-side:last-child {
-        flex-direction: column-reverse;
-        justify-content: center;
-        align-items: stretch;
+@media (max-width: 440px) {
+    #score-whistle:lang(en) > span { display: none; }
+}
+
+@media (max-width: 380px), (max-height: 440px) {
+    .score-toolbar { justify-content: flex-start; }
+    .score-tools { display: contents; }
+    #score-whistle, .score-tools .button { min-width: 44px; }
+    .score-toolbar .button > span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
-    .score-face { flex: none; height: 46vw; }
-    .score-controls { display: flex; justify-content: space-between; }
-    .score-colon { translate: 0 -26px; }
+}
+
+@container (max-aspect-ratio: 5/4) {
+    .score-teams {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+    .score-colon {
+        gap: 3px;
+        margin-block-end: 0;
+        padding-block: 3px;
+    }
 }
 @media (prefers-reduced-motion: reduce) {
-    .scoreboard .button:active { transform: none; }
     .scoreboard .button { transition: none; }
 }
 
@@ -274,9 +315,4 @@ body:has(.score-viewport) { overflow: hidden; }
 .score-hint {
     border-top: 1px dashed var(--line);
     padding-top: 8px;
-}
-@media (prefers-reduced-motion: reduce) {
-    .scoreboard .button:active {
-        transform: none;
-    }
 }

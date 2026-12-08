@@ -5,12 +5,54 @@ const audio = document.getElementById("score-audio");
 const audioError = board.querySelector(".score-audio-error");
 const fullscreen = document.getElementById("score-fullscreen");
 const siteHeader = document.querySelector(".site-header");
-const targetInput = document.getElementById("score-target");
+const targetSelect = document.getElementById("score-target");
+const targetInput = document.getElementById("score-target-custom");
 const targetError = document.getElementById("score-target-error");
 const scoreValues = Array.from(board.querySelectorAll(".score-value"));
+const numeralOffsets = [];
+
+function setNumeral(span, value) {
+    span.textContent = value;
+    const offset = numeralOffsets[value];
+    if (!offset) return;
+    span.style.setProperty("--ink-x", `${offset.x}em`);
+    span.style.setProperty("--ink-y", `${offset.y}em`);
+}
+
+async function measureNumerals() {
+    const digits = "0123456789";
+    const sampleSize = 1000;
+    const { fontWeight, fontFamily } = getComputedStyle(board.querySelector(".score-half > span"));
+    const font = `${fontWeight} ${sampleSize}px ${fontFamily}`;
+    // On a font load failure, measure the fallback that the cards will display.
+    await document.fonts.load(font, digits).catch(() => {});
+    const context = document.createElement("canvas").getContext("2d");
+    if (!context) return;
+    context.font = font;
+    const boxes = Array.from(digits, digit => context.measureText(digit));
+    const width = Math.max(...boxes.map(box => box.actualBoundingBoxLeft + box.actualBoundingBoxRight));
+    const height = Math.max(...boxes.map(box => box.actualBoundingBoxAscent + box.actualBoundingBoxDescent));
+    if (!(width > 0 && height > 0)) return;
+
+    // Size all digits for the largest ink box, then center each visible glyph in its card.
+    board.style.setProperty("--score-ink-width", width / sampleSize);
+    board.style.setProperty("--score-ink-height", height / sampleSize);
+    boxes.forEach((box, index) => {
+        numeralOffsets[index] = {
+            x: (box.width + box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / (2 * sampleSize),
+            y: (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent -
+                box.fontBoundingBoxAscent + box.fontBoundingBoxDescent) / (2 * sampleSize) || 0,
+        };
+    });
+    for (const span of board.querySelectorAll(".score-half > span")) setNumeral(span, span.textContent);
+}
+
+measureNumerals();
 
 function updateScoreHighlights() {
-    const target = targetInput.validity.valid ? targetInput.valueAsNumber : NaN;
+    let targetValue = targetSelect.value;
+    if (targetValue === "custom") targetValue = targetInput.validity.valid ? targetInput.value : "";
+    const target = targetValue ? Number(targetValue) : NaN;
     const scores = scoreValues.map(output => Number(output.value));
     scoreValues.forEach((output, index) => {
         const side = output.closest(".score-side");
@@ -19,17 +61,22 @@ function updateScoreHighlights() {
     });
 }
 
-targetInput.addEventListener("input", () => {
-    const valid = targetInput.validity.valid;
-    targetInput.setAttribute("aria-invalid", String(!valid));
-    targetError.hidden = valid;
+function syncTarget() {
+    const custom = targetSelect.value === "custom";
+    targetInput.hidden = targetInput.disabled = !custom;
+    const invalid = custom && !targetInput.validity.valid;
+    targetInput.setAttribute("aria-invalid", String(invalid));
+    targetError.hidden = !invalid;
     updateScoreHighlights();
-});
+}
+
+targetSelect.addEventListener("change", syncTarget);
+targetInput.addEventListener("input", syncTarget);
+syncTarget();
 
 function setWhistle(blown) {
-    board.classList.toggle("whistle-blown", blown);
-    board.querySelector(".score-pending").hidden = blown;
-    board.querySelector(".score-blown").hidden = !blown;
+    whistle.classList.toggle("is-blown", blown);
+    whistle.setAttribute("aria-describedby", blown ? "score-whistle-blown" : "score-whistle-pending");
 }
 
 whistle.addEventListener("click", () => {
@@ -48,16 +95,16 @@ function showDigit(digit, previous, next, delta) {
         flap.remove();
     }
     const [top, bottom] = digit.children;
-    top.firstElementChild.textContent = next;
-    bottom.firstElementChild.textContent = next;
+    setNumeral(top.firstElementChild, next);
+    setNumeral(bottom.firstElementChild, next);
     if (reducedMotion.matches) return;
 
     // For an upward flip, the bottom folds up and the new top opens upward.
     const [outgoing, incoming] = delta > 0 ? [bottom, top] : [top, bottom];
     const departing = outgoing.cloneNode(true);
     const opening = incoming.cloneNode(true);
-    departing.firstElementChild.textContent = previous;
-    incoming.firstElementChild.textContent = previous;
+    setNumeral(departing.firstElementChild, previous);
+    setNumeral(incoming.firstElementChild, previous);
     departing.classList.add("score-flap");
     opening.classList.add("score-flap");
     digit.append(departing, opening);
@@ -75,7 +122,7 @@ function showDigit(digit, previous, next, delta) {
     ], { delay: 155, duration: 235, easing: "cubic-bezier(.17, .66, .32, 1)", fill: "backwards" })
         .onfinish = () => {
             if (!opening.isConnected) return;
-            incoming.firstElementChild.textContent = next;
+            setNumeral(incoming.firstElementChild, next);
             opening.remove();
         };
 }
@@ -100,6 +147,8 @@ for (const side of board.querySelectorAll(".score-side")) {
         button.addEventListener("click", () => changeScore(Number(button.dataset.delta)));
     }
 
+    // Keep the browser's tap recognizer from carrying a score swipe into the next button tap.
+    face.addEventListener("touchstart", event => event.preventDefault(), { passive: false });
     face.addEventListener("pointerdown", event => {
         if ((event.pointerType !== "touch" && event.pointerType !== "pen") || !event.isPrimary) return;
         gesture = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -160,15 +209,13 @@ document.addEventListener("keydown", event => {
     }
 });
 
-let buttonFeedback;
+const buttonFeedback = new WeakMap();
 board.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
-    buttonFeedback?.cancel();
-    buttonFeedback = button.animate(reducedMotion.matches ? [
+    buttonFeedback.get(button)?.cancel();
+    const feedback = button.animate([
         { filter: "brightness(.82)" }, { filter: "brightness(1)" },
-    ] : [
-        { transform: "scale(.92)", filter: "brightness(.88)" },
-        { transform: "scale(1)", filter: "brightness(1)" },
     ], { duration: 210, easing: "cubic-bezier(.2, .75, .35, 1)" });
+    buttonFeedback.set(button, feedback);
 });
