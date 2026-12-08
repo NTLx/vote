@@ -11,8 +11,9 @@ main.shell:has(.scoreboard) {
     height: max(260px, calc(100svh - 125px));
     padding: clamp(8px, 2vw, 26px);
     border: 1px solid var(--line);
-    border-radius: 22px;
+    border-radius: var(--radius-card);
     background: var(--surface);
+    box-shadow: var(--shadow-card);
 }
 
 .scoreboard:is(:fullscreen, .score-viewport) {
@@ -23,6 +24,7 @@ main.shell:has(.scoreboard) {
         max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     border: 0;
     border-radius: 0;
+    box-shadow: none;
 }
 
 .scoreboard.score-viewport {
@@ -68,6 +70,9 @@ body:has(.score-viewport) { overflow: hidden; }
     border-color: var(--line);
     background: var(--neutral);
     touch-action: manipulation;
+    transition: background-color var(--motion-fast) var(--ease-standard),
+                border-color var(--motion-fast) var(--ease-standard),
+                transform var(--motion-fast) var(--ease-standard);
 }
 .scoreboard .button:hover { background: var(--wash); }
 .scoreboard .button:active { transform: scale(.92); background: var(--wash-hover); }
@@ -217,4 +222,5 @@ body:has(.score-viewport) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
     .scoreboard .button:active { transform: none; }
+    .scoreboard .button { transition: none; }
 }
