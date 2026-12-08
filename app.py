@@ -156,14 +156,17 @@ def validate_post():
 def response_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; "
-        "base-uri 'none'; frame-ancestors 'none'; script-src 'self'"
+        "default-src 'none'; style-src 'self'; style-src-elem 'self'; style-src-attr 'none'; "
+        "font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; "
+        "frame-ancestors 'none'; script-src 'self'"
     )
     if request.endpoint == "split_bill":
         response.headers["Content-Security-Policy"] += "; connect-src 'self'"
     if request.endpoint == "scoreboard":
         response.headers["Content-Security-Policy"] += "; media-src 'self'"
-    if request.endpoint != "static":
+    if request.endpoint == "static" and request.path.startswith("/static/fonts/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
     return response
 
