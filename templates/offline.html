@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set page_title = '离线模式' %}
+{% set offline_mode = true %}
+{% block content %}
+<section class="card empty offline-card" aria-labelledby="offline-title">
+    <p class="eyebrow">OFFLINE</p>
+    <h1 id="offline-title">{{ t('当前无法连接 Vote 服务器') }}</h1>
+    <p>{{ t('应用框架已缓存在此设备，但投票、用户、权限、AA 名单和管理操作需要连接服务器。') }}</p>
+    <div class="heading-actions">
+        <a class="button primary-button" href="{{ url_for('scoreboard') }}">{{ t('记分牌') }}</a>
+        <a class="button quiet" href="{{ url_for('index') }}">{{ t('重新连接') }}</a>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% macro side(team, add, subtract) %}
+<div class="score-side">
+    <div class="score-face">
+        <output class="score-value score-sr-only" {{ lattr('aria-label', team) }}>00</output>
+        {% for digit in range(2) %}
+        <div class="score-digit" aria-hidden="true">
+            <span class="score-half score-top"><span>0</span></span>
+            <span class="score-half score-bottom"><span>0</span></span>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="score-controls">
+        <button type="button" class="button score-button" data-delta="1" {{ lattr('aria-label', add) }} {{ lattr('title', add) }}>+</button>
+        <button type="button" class="button score-button" data-delta="-1" {{ lattr('aria-label', subtract) }} {{ lattr('title', subtract) }}>−</button>
+    </div>
+</div>
+{% endmacro %}
+<section class="scoreboard" aria-labelledby="scoreboard-title">
+    <div class="score-toolbar">
+        <div class="score-heading">
+            <h1 id="scoreboard-title">{{ t('记分牌') }}</h1>
+            <button type="button" class="button" id="score-whistle" aria-describedby="score-whistle-pending"
+                    {{ lattr('aria-label', '吹哨') }} {{ lattr('title', '吹哨') }}>
+                <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4.5 11.5 20 8v5.2l-5.6 1.6a5.6 5.6 0 1 1-9.9-3.3Z"/>
+                    <circle cx="9" cy="15.5" r="1.7"/>
+                    <path d="m12 9.8 1.7 3.2M17 4.5V2.8m3.6 2.9L22 4.3"/>
+                </svg>
+                {{ t('吹哨') }}
+                <span id="score-whistle-pending" hidden {{ lattr('text', '未吹哨') }}>{{ tr('未吹哨') }}</span>
+                <span id="score-whistle-blown" hidden {{ lattr('text', '已吹哨') }}>{{ tr('已吹哨') }}</span>
+            </button>
+        </div>
+        <div class="score-tools">
+            <label class="score-target">
+                {{ t('局点分数') }}
+                <select id="score-target" autocomplete="off">
+                    <option value="" {{ lattr('text', '不设置') }}>{{ tr('不设置') }}</option>
+                    {% for points in (10, 14, 20, 24) %}
+                    <option value="{{ points }}">{{ points }}</option>
+                    {% endfor %}
+                    <option value="custom" {{ lattr('text', '自定义') }}>{{ tr('自定义') }}</option>
+                </select>
+            </label>
+            <input id="score-target-custom" type="text" inputmode="numeric" pattern="[1-9][0-9]"
+                   placeholder="10–99" autocomplete="off" {{ lattr('aria-label', '自定义局点分数') }}
+                   aria-describedby="score-target-error" hidden disabled>
+            <button type="button" class="button" id="score-fullscreen">
+                <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="score-expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+                    <path class="score-collapse-icon" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/>
+                </svg>
+                <span class="score-expand">{{ t('全屏') }}</span>
+                <span class="score-collapse" hidden>{{ t('退出全屏') }}</span>
+            </button>
+        </div>
+        <p class="score-error" id="score-target-error" role="status" hidden>{{ t('请输入 10 到 99 的两位整数。') }}</p>
+        <p class="score-error score-audio-error" role="alert" hidden>{{ t('哨声播放失败，请重试。') }}</p>
+    </div>
+    <div class="score-display">
+        <div class="score-teams">
+            {{ side('左队', '左队加一分', '左队减一分') }}
+            <span class="score-colon" aria-hidden="true"></span>
+            {{ side('右队', '右队加一分', '右队减一分') }}
+        </div>
+    </div>
+    <p class="score-hint">{{ t('除点击加减分按钮外，在对应分数上滑可加分，下滑可减分') }}</p>
+    <p class="score-offline-status" id="score-offline-status" role="status" aria-live="polite"
+       data-l10n-text-zh="正在准备离线资源…" data-l10n-text-en="Preparing offline resources…">正在准备离线资源…</p>
+    <audio id="score-audio" src="{{ url_for('static', filename='whistle.mp3', v=build_id) }}" preload="auto"></audio>
+</section>

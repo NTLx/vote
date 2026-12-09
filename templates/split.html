@@ -47,8 +47,8 @@
             </details>
             <button class="button primary-button" type="button" id="calculate-split" disabled>{{ t('计算均摊') }}</button>
         </div>
-        <script src="{{ url_for('static', filename='split.js') }}" defer></script>
-        <script src="{{ url_for('static', filename='copy-text.js') }}" defer></script>
+        <script src="{{ url_for('static', filename='split.js', v=build_id) }}" defer></script>
+        <script src="{{ url_for('static', filename='copy-text.js', v=build_id) }}" defer></script>
         {% else %}
         <p class="muted">{{ t('还没有可用于均摊的投票。') }}</p>
         {% endif %}

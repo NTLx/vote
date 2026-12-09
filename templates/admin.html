@@ -66,7 +66,7 @@
         </article>
         {% endfor %}
     </form>
-    {% if manageable_ids %}<script src="{{ url_for('static', filename='manage-polls.js') }}" defer></script>{% endif %}
+    {% if manageable_ids %}<script src="{{ url_for('static', filename='manage-polls.js', v=build_id) }}" defer></script>{% endif %}
     {% else %}
     <p class="muted">{{ t('没有符合筛选条件的投票。' if filters else '暂无可管理的投票。') }}</p>
     {% endif %}

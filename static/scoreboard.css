@@ -316,3 +316,11 @@ body:has(.score-viewport) { overflow: hidden; }
     border-top: 1px dashed var(--line);
     padding-top: 8px;
 }
+
+
+.score-offline-status {
+    color: var(--muted);
+    font-size: .76rem;
+    line-height: 1.4;
+    text-align: center;
+}

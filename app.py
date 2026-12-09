@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import os
 import secrets
@@ -27,6 +28,29 @@ ADMIN_USERNAME = os.environ["ADMIN_USERNAME"]
 ADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]
 DATABASE = Path(os.environ.get("VOTE_DATABASE", "/data/vote.sqlite3"))
 PUBLIC_ORIGIN = os.environ.get("VOTE_PUBLIC_ORIGIN", "").rstrip("/")
+
+
+def resolve_build_id():
+    configured = os.environ.get("VOTE_BUILD_ID", "").strip()
+    if configured:
+        return configured
+
+    root = Path(__file__).resolve().parent
+    digest = hashlib.sha256()
+    for relative in ("app.py", "i18n.py", "translations.json", "templates", "static"):
+        target = root / relative
+        candidates = [target] if target.is_file() else sorted(
+            path for path in target.rglob("*") if path.is_file()
+        )
+        for path in candidates:
+            digest.update(path.relative_to(root).as_posix().encode("utf-8"))
+            digest.update(b"\\0")
+            digest.update(path.read_bytes())
+            digest.update(b"\\0")
+    return digest.hexdigest()[:16]
+
+
+BUILD_ID = resolve_build_id()
 POLL_TIMEZONE = ZoneInfo("Asia/Shanghai")
 SQL_NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
 POLL_STATUS = """
@@ -167,12 +191,15 @@ def response_headers(response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'self'; style-src-elem 'self'; style-src-attr 'none'; "
         "font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; "
-        "frame-ancestors 'none'; script-src 'self'"
+        "frame-ancestors 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; "
+        "connect-src 'self'"
     )
-    if request.endpoint == "split_bill":
-        response.headers["Content-Security-Policy"] += "; connect-src 'self'"
-    if request.endpoint == "scoreboard":
+    if request.endpoint in ("scoreboard", "offline_scoreboard"):
         response.headers["Content-Security-Policy"] += "; media-src 'self'"
+    if request.endpoint == "service_worker":
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Content-Type"] = "application/javascript; charset=utf-8"
     if request.endpoint == "static" and request.path.startswith("/static/fonts/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         if request.path.endswith(".woff2"):
@@ -184,7 +211,10 @@ def response_headers(response):
 
 @app.context_processor
 def template_helpers():
-    return {**template_language(), "csrf_token": csrf_token, "admin_active": is_admin()}
+    return {
+        **template_language(), "csrf_token": csrf_token, "admin_active": is_admin(),
+        "build_id": BUILD_ID,
+    }
 
 
 @app.template_filter()
@@ -217,6 +247,21 @@ def error_page(error):
 def health():
     database().execute("SELECT id FROM polls LIMIT 1").fetchone()
     return "ok\n"
+
+
+@app.get("/sw.js")
+def service_worker():
+    return app.send_static_file("service-worker.js")
+
+
+@app.get("/offline")
+def offline():
+    return render_template("offline.html", offline_mode=True)
+
+
+@app.get("/offline/scoreboard")
+def offline_scoreboard():
+    return render_template("offline_scoreboard.html", offline_mode=True)
 
 
 @app.get("/favicon.ico")

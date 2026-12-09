@@ -1,0 +1,34 @@
+name: Verify Vote
+
+on:
+  push:
+    branches:
+      - feat/pwa-offline-app-shell
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Run application tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check static/pwa.js
+          node --check static/service-worker.js
+
+      - name: Build Docker image
+        run: docker build --build-arg VOTE_BUILD_ID=ci-test -t vote:pwa-ci .

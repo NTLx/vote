@@ -4,6 +4,14 @@
 
 Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme.
 
+## PWA installation and offline use
+
+Vote can be installed as a standalone app from a supported browser. On the first online visit, it caches the shared app shell, first-party CSS and JavaScript, fonts, icons, and scoreboard resources. Once the scoreboard reports “Offline resources ready”, it can be launched and used without a network connection, including scoring, animations, full screen, game points, and the whistle sound.
+
+Polls, users, sign-in, permissions, bill-splitting lists, and management actions always require the server. Business data is never cached, and offline form submissions are not queued. Other pages show an offline notice when the server cannot be reached.
+
+PWA installation and Service Workers require HTTPS, except for localhost development. Plain HTTP on a LAN IP address does not provide reliable PWA installation or offline support. New versions are downloaded by build ID and activated after older pages close; an active match is never forcibly reloaded.
+
 ## Return to the home page
 
 Select **Vote Together** next to the check mark in the upper-left corner of any app page, including poll details, account pages, management, Bill splitter, and Scoreboard. The home page opens the first poll in the default order. If the scoreboard is in full screen, select **Exit full screen** first, then select **Vote Together**.

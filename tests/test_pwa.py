@@ -1,0 +1,89 @@
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+TEST_ROOT = tempfile.TemporaryDirectory(prefix="vote-pwa-tests-")
+os.environ["SECRET_KEY"] = "test-secret-key"
+os.environ["ADMIN_USERNAME"] = "admin"
+os.environ["ADMIN_PASSWORD"] = "test-admin-password"
+os.environ["VOTE_DATABASE"] = str(Path(TEST_ROOT.name) / "vote.sqlite3")
+os.environ["VOTE_BUILD_ID"] = "pwa-test-build"
+
+from app import app  # noqa: E402
+
+
+class PwaRoutesTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        app.config.update(TESTING=True)
+        cls.client = app.test_client()
+
+    def test_manifest_declares_standalone_root_app(self):
+        response = self.client.get("/static/manifest.webmanifest?v=pwa-test-build")
+        self.assertEqual(response.status_code, 200)
+        manifest = json.loads(response.get_data(as_text=True))
+        self.assertEqual(manifest["start_url"], "/")
+        self.assertEqual(manifest["scope"], "/")
+        self.assertEqual(manifest["display"], "standalone")
+        self.assertTrue(any(icon["sizes"] == "400x400" for icon in manifest["icons"]))
+
+    def test_service_worker_has_root_scope_and_is_not_http_cached(self):
+        response = self.client.get("/sw.js?v=pwa-test-build")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("Service-Worker-Allowed"), "/")
+        self.assertIn("no-store", response.headers.get("Cache-Control", ""))
+        self.assertIn("install", response.get_data(as_text=True))
+
+    def test_pwa_csp_is_same_origin_only(self):
+        response = self.client.get("/scoreboard")
+        policy = response.headers["Content-Security-Policy"]
+        self.assertIn("worker-src 'self'", policy)
+        self.assertIn("manifest-src 'self'", policy)
+        self.assertIn("connect-src 'self'", policy)
+        self.assertIn("media-src 'self'", policy)
+
+    def test_offline_pages_are_public_and_contain_no_csrf_form_data(self):
+        for path in ("/offline", "/offline/scoreboard"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("csrf", response.get_data(as_text=True).lower())
+                self.assertIn("no-store", response.headers.get("Cache-Control", ""))
+                self.assertIsNone(response.headers.get("Set-Cookie"))
+
+    def test_offline_scoreboard_uses_versioned_local_assets_and_whistle(self):
+        response = self.client.get("/offline/scoreboard")
+        html = response.get_data(as_text=True)
+        self.assertIn("scoreboard.css?v=pwa-test-build", html)
+        self.assertIn("scoreboard.js?v=pwa-test-build", html)
+        self.assertIn("whistle.mp3?v=pwa-test-build", html)
+        self.assertIn("score-offline-status", html)
+
+    def test_dynamic_pages_are_never_http_cached(self):
+        for path in ("/", "/scoreboard", "/aa"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("no-store", response.headers.get("Cache-Control", ""))
+
+    def test_base_template_versions_shared_assets(self):
+        response = self.client.get("/scoreboard")
+        html = response.get_data(as_text=True)
+        self.assertIn("site.css?v=pwa-test-build", html)
+        self.assertIn("language.js?v=pwa-test-build", html)
+        self.assertIn("pwa.js?v=pwa-test-build", html)
+        self.assertIn("manifest.webmanifest?v=pwa-test-build", html)
+
+    def test_worker_only_caches_static_assets_and_never_takes_over_mid_match(self):
+        response = self.client.get("/sw.js")
+        script = response.get_data(as_text=True)
+        self.assertIn('if (request.method !== "GET") return;', script)
+        self.assertIn('url.pathname.startsWith("/static/")', script)
+        self.assertIn('url.pathname === "/scoreboard"', script)
+        self.assertNotIn("skipWaiting", script)
+
+
+if __name__ == "__main__":
+    unittest.main()

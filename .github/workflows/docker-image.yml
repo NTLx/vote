@@ -42,5 +42,6 @@ jobs:
           printf '%s\n' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           image="ghcr.io/${GITHUB_REPOSITORY,,}:latest"
           docker buildx build --pull --push --platform linux/amd64,linux/arm64 --tag "$image" \
+            --build-arg "VOTE_BUILD_ID=$GITHUB_SHA" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .

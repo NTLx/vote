@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% set page_title = '记分牌' %}
+{% set offline_mode = true %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='scoreboard.css', v=build_id) }}">
+<script src="{{ url_for('static', filename='scoreboard.js', v=build_id) }}" defer></script>
+{% endblock %}
+{% block content %}
+{% include "_scoreboard.html" %}
+{% endblock %}
