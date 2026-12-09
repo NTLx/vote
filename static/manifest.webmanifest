@@ -11,9 +11,18 @@
   "orientation": "any",
   "background_color": "#efe7d7",
   "theme_color": "#284c39",
-  "categories": ["productivity", "utilities"],
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
   "prefer_related_applications": false,
   "icons": [
+    {
+      "src": "/static/pwa/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
     {
       "src": "/static/vote-share.png",
       "sizes": "400x400",

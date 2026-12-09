@@ -200,6 +200,8 @@ def response_headers(response):
         response.headers["Service-Worker-Allowed"] = "/"
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["Content-Type"] = "application/javascript; charset=utf-8"
+    if request.endpoint == "static" and request.path.endswith("/manifest.webmanifest"):
+        response.headers["Content-Type"] = "application/manifest+json"
     if request.endpoint == "static" and request.path.startswith("/static/fonts/"):
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         if request.path.endswith(".woff2"):

@@ -21,6 +21,7 @@ const PRECACHE_URLS = [
     "/static/fonts/InterVariable-v4.1.woff2",
     "/static/github-mark-black.png",
     "/static/vote-share.png",
+    "/static/pwa/icon.svg",
     "/offline",
     "/offline/scoreboard"
 ];

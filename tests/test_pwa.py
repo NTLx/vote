@@ -23,10 +23,15 @@ class PwaRoutesTest(unittest.TestCase):
     def test_manifest_declares_standalone_root_app(self):
         response = self.client.get("/static/manifest.webmanifest?v=pwa-test-build")
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/manifest+json")
         manifest = json.loads(response.get_data(as_text=True))
+        response.close()
         self.assertEqual(manifest["start_url"], "/")
         self.assertEqual(manifest["scope"], "/")
         self.assertEqual(manifest["display"], "standalone")
+        icon_sizes = " ".join(icon["sizes"] for icon in manifest["icons"])
+        self.assertIn("192x192", icon_sizes)
+        self.assertIn("512x512", icon_sizes)
         self.assertTrue(any(icon["sizes"] == "400x400" for icon in manifest["icons"]))
 
     def test_service_worker_has_root_scope_and_is_not_http_cached(self):
@@ -35,6 +40,7 @@ class PwaRoutesTest(unittest.TestCase):
         self.assertEqual(response.headers.get("Service-Worker-Allowed"), "/")
         self.assertIn("no-store", response.headers.get("Cache-Control", ""))
         self.assertIn("install", response.get_data(as_text=True))
+        response.close()
 
     def test_pwa_csp_is_same_origin_only(self):
         response = self.client.get("/scoreboard")
