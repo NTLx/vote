@@ -701,3 +701,13 @@ h1 {
         transform: none;
     }
 }
+
+
+/* Offline app shell */
+.offline-card {
+    display: grid;
+    gap: 16px;
+    max-width: 680px;
+    margin-inline: auto;
+}
+.offline-card .heading-actions { flex-wrap: wrap; }

@@ -6,12 +6,21 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#efe7d7">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1812">
+    <meta name="vote-build-id" content="{{ build_id }}">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Vote">
+    <meta name="mobile-web-app-capable" content="yes">
     {{ site_title(page_title | default(none), custom_title | default(none)) }}
-    <link rel="icon" href="{{ url_for('favicon') }}">
-    <script src="{{ url_for('static', filename='language.js') }}" defer></script>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico', v=build_id) }}">
+    <link rel="apple-touch-icon" sizes="400x400"
+          href="{{ url_for('static', filename='vote-share.png', v=build_id) }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest', v=build_id) }}">
+    <script src="{{ url_for('static', filename='language.js', v=build_id) }}" defer></script>
+    <script src="{{ url_for('static', filename='pwa.js', v=build_id) }}" defer></script>
     <link rel="preload" href="{{ url_for('static', filename='fonts/InterVariable-v4.1.woff2') }}"
           as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='site.css', v=build_id) }}">
     {% block head %}{% endblock %}
 </head>
 <body>
@@ -55,9 +64,11 @@
     </header>
     <main class="shell">
         {% if management_panel %}{% include "management_nav.html" %}{% endif %}
+        {% if not offline_mode | default(false) %}
         {% for category, message in get_flashed_messages(with_categories=true) %}
         <p class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ t(message['message'], **message['values']) if message is mapping else t(message) }}</p>
         {% endfor %}
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 </body>

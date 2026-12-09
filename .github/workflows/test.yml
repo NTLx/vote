@@ -1,0 +1,54 @@
+name: Verify Vote
+
+on:
+  push:
+    branches:
+      - feat/pwa-offline-app-shell
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Run application tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check static/pwa.js
+          node --check static/service-worker.js
+
+      - name: Build Docker image
+        run: docker build --build-arg VOTE_BUILD_ID=ci-test -t vote:pwa-ci .
+
+      - name: Smoke-test the built container
+        run: |
+          mkdir -p "$RUNNER_TEMP/vote-data"
+          chmod 777 "$RUNNER_TEMP/vote-data"
+          docker run -d --rm --name vote-pwa-smoke \
+            -e SECRET_KEY=ci-test-secret \
+            -e ADMIN_USERNAME=admin \
+            -e ADMIN_PASSWORD=ci-test-password \
+            -v "$RUNNER_TEMP/vote-data:/data" \
+            -p 127.0.0.1:8000:8000 vote:pwa-ci
+          trap 'docker rm -f vote-pwa-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/healthz >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsSI http://127.0.0.1:8000/sw.js | grep -qi 'Service-Worker-Allowed: /'
+          curl -fsSI http://127.0.0.1:8000/static/manifest.webmanifest | grep -qi 'Content-Type: application/manifest+json'
+          curl -fsS http://127.0.0.1:8000/offline >/dev/null
+          curl -fsS http://127.0.0.1:8000/offline/scoreboard >/dev/null
