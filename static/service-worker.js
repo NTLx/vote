@@ -26,35 +26,45 @@ const PRECACHE_URLS = [
     "/offline/scoreboard"
 ];
 
-self.addEventListener("install", event => {
-    event.waitUntil((async () => {
-        const cache = await caches.open(CACHE_NAME);
-        try {
-            const resources = await Promise.all(PRECACHE_URLS.map(async path => {
-                const request = new Request(new URL(path, self.location.origin).href, {
-                    cache: "reload",
-                    credentials: "same-origin"
-                });
-                const response = await fetch(request);
-                if (!response.ok || response.type === "opaque") {
-                    throw new Error("Could not precache " + path + ": " + response.status);
-                }
-                return { request, response };
-            }));
-            for (const resource of resources) {
-                await cache.put(resource.request, resource.response);
-            }
-            await cache.put(
-                new URL("/__vote_pwa_ready__", self.location.origin).href,
-                new Response(JSON.stringify({ version: VERSION, assets: PRECACHE_URLS }), {
-                    headers: { "Content-Type": "application/json" }
-                })
-            );
-        } catch (error) {
-            await caches.delete(CACHE_NAME);
-            throw error;
+async function cacheOfflineResources(reuseCached) {
+    const cache = await caches.open(CACHE_NAME);
+    const resources = await Promise.all(PRECACHE_URLS.map(async path => {
+        const request = new Request(new URL(path, self.location.origin).href, {
+            cache: "reload",
+            credentials: "same-origin"
+        });
+        if (reuseCached && await cache.match(request)) return null;
+        const response = await fetch(request);
+        if (!response.ok || response.type === "opaque") {
+            throw new Error("Could not precache " + path + ": " + response.status);
         }
-    })());
+        return { request, response };
+    }));
+    for (const resource of resources) {
+        if (resource) await cache.put(resource.request, resource.response);
+    }
+    await cache.put(
+        new URL("/__vote_pwa_ready__", self.location.origin).href,
+        new Response(JSON.stringify({ version: VERSION, assets: PRECACHE_URLS }), {
+            headers: { "Content-Type": "application/json" }
+        })
+    );
+}
+
+self.addEventListener("install", event => {
+    event.waitUntil(cacheOfflineResources(false).catch(async error => {
+        await caches.delete(CACHE_NAME);
+        throw error;
+    }));
+});
+
+self.addEventListener("message", event => {
+    const [reply] = event.ports;
+    if (event.data !== "repair-offline-cache" || !reply) return;
+    event.waitUntil(cacheOfflineResources(true).then(
+        () => reply.postMessage(true),
+        () => reply.postMessage(false)
+    ));
 });
 
 self.addEventListener("activate", event => {

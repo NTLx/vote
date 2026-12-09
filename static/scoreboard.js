@@ -13,6 +13,25 @@ const targetError = document.getElementById("score-target-error");
 const scoreValues = Array.from(board.querySelectorAll(".score-value"));
 const numeralOffsets = [];
 
+const notes = board.querySelectorAll(".score-notes p");
+const noteSizes = new ResizeObserver(() => {
+    for (const note of notes) {
+        const distance = note.firstElementChild.scrollWidth - note.clientWidth;
+        note.classList.toggle("is-scrolling", distance > 0);
+        if (distance > 0) {
+            note.style.setProperty("--score-note-overflow", `${distance}px`);
+            note.style.setProperty("--score-note-duration", `${Math.max(4, distance / 30 + 2)}s`);
+            note.tabIndex = 0;
+        } else {
+            note.removeAttribute("tabindex");
+        }
+    }
+});
+for (const note of notes) {
+    noteSizes.observe(note);
+    noteSizes.observe(note.firstElementChild);
+}
+
 function setNumeral(span, value) {
     span.textContent = value;
     const offset = numeralOffsets[value];

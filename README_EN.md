@@ -7,11 +7,11 @@ Vote Together is a self-hosted tool for polls, bill splitting, and match scoring
 
 ## PWA installation and offline use
 
-Vote can be installed as a standalone app from a supported browser. On the first online visit, it caches the shared app shell, first-party CSS and JavaScript, fonts, icons, and scoreboard resources. Once the scoreboard reports “Offline resources ready”, it can be launched and used without a network connection, including scoring, animations, full screen, game points, and the whistle sound.
+Vote can be installed as a standalone app from a supported browser. On the first online visit, it caches the shared app shell, first-party CSS and JavaScript, fonts, icons, and scoreboard resources. Once “Offline resources ready” appears under the swipe tip in the scoreboard toolbar, the scoreboard can be launched and used without a network connection, including scoring, animations, full screen, game points, and the whistle sound.
 
 Polls, users, sign-in, permissions, bill-splitting lists, and management actions always require the server. Business data is never cached, and offline form submissions are not queued. Other pages show an offline notice when the server cannot be reached.
 
-PWA installation and Service Workers require HTTPS, except for localhost development. Plain HTTP on a LAN IP address does not provide reliable PWA installation or offline support. New versions are downloaded by build ID and activated after older pages close; an active match is never forcibly reloaded.
+PWA installation and Service Workers require HTTPS, except for localhost development. Plain HTTP on a LAN IP address does not provide reliable PWA installation or offline support. Opening the scoreboard online restores missing offline resources. If the scoreboard says “Offline update downloaded”, close all Vote pages and reopen the app to apply the update.
 
 ## Return to the home page
 

@@ -19,17 +19,28 @@
     <div class="score-toolbar">
         <div class="score-heading">
             <h1 id="scoreboard-title">{{ t('记分牌') }}</h1>
-            <button type="button" class="button" id="score-whistle" aria-describedby="score-whistle-pending"
-                    {{ lattr('aria-label', '吹哨') }} {{ lattr('title', '吹哨') }}>
-                <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4.5 11.5 20 8v5.2l-5.6 1.6a5.6 5.6 0 1 1-9.9-3.3Z"/>
-                    <circle cx="9" cy="15.5" r="1.7"/>
-                    <path d="m12 9.8 1.7 3.2M17 4.5V2.8m3.6 2.9L22 4.3"/>
-                </svg>
-                {{ t('吹哨') }}
-                <span id="score-whistle-pending" hidden {{ lattr('text', '未吹哨') }}>{{ tr('未吹哨') }}</span>
-                <span id="score-whistle-blown" hidden {{ lattr('text', '已吹哨') }}>{{ tr('已吹哨') }}</span>
-            </button>
+            <div class="score-whistle-tools">
+                <button type="button" class="button" id="score-whistle" aria-describedby="score-whistle-pending"
+                        {{ lattr('aria-label', '吹哨') }} {{ lattr('title', '吹哨') }}>
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4.5 11.5 20 8v5.2l-5.6 1.6a5.6 5.6 0 1 1-9.9-3.3Z"/>
+                        <circle cx="9" cy="15.5" r="1.7"/>
+                        <path d="m12 9.8 1.7 3.2M17 4.5V2.8m3.6 2.9L22 4.3"/>
+                    </svg>
+                    {{ t('吹哨') }}
+                    <span id="score-whistle-pending" hidden {{ lattr('text', '未吹哨') }}>{{ tr('未吹哨') }}</span>
+                    <span id="score-whistle-blown" hidden {{ lattr('text', '已吹哨') }}>{{ tr('已吹哨') }}</span>
+                </button>
+                <div class="score-notes">
+                    <p class="score-hint">
+                        {{ t('除点击加减分按钮外，在对应分数上滑可加分，下滑可减分') }}
+                    </p>
+                    <p class="score-offline-status">
+                        <span id="score-offline-status" role="status" aria-live="polite"
+                              data-l10n-text-zh="正在准备离线资源…" data-l10n-text-en="Preparing offline resources…">{{ 'Preparing offline resources…' if lang == 'en' else '正在准备离线资源…' }}</span>
+                    </p>
+                </div>
+            </div>
         </div>
         <div class="score-tools">
             <div class="score-target-tools">
@@ -73,9 +84,6 @@
             {{ side('右队', '右队加一分', '右队减一分') }}
         </div>
     </div>
-    <p class="score-hint">{{ t('除点击加减分按钮外，在对应分数上滑可加分，下滑可减分') }}</p>
-    <p class="score-offline-status" id="score-offline-status" role="status" aria-live="polite"
-       data-l10n-text-zh="正在准备离线资源…" data-l10n-text-en="Preparing offline resources…">正在准备离线资源…</p>
     <audio id="score-audio" src="{{ url_for('static', filename='whistle.mp3', v=build_id) }}" preload="auto"></audio>
     <dialog id="score-reset-dialog" aria-labelledby="score-reset-title" aria-describedby="score-reset-description">
         <h2 id="score-reset-title">{{ t('重置分数') }}</h2>
