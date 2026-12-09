@@ -2,8 +2,7 @@ name: Verify Vote
 
 on:
   push:
-    branches:
-      - feat/pwa-offline-app-shell
+    branches: [main]
   pull_request:
     branches: [main]
 

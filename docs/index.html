@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4eddf">
-  <meta name="description" content="一起投票是源码公开、可自托管的投票、AA 分账和比赛记分工具。支持公开投票结果、加权均摊，以及带吹哨和局点提示的全屏记分牌。"
-        data-en-content="Vote Together is a self-hosted tool for polls, weighted bill splitting, and match scoring, with a full-screen scoreboard, whistle, and game-point highlights.">
+  <meta name="description" content="一起投票是源码公开、可自托管的投票、AA 分账和比赛记分工具。支持公开投票结果、加权分账和可离线使用的全屏记分牌。"
+        data-en-content="Vote Together is a self-hosted tool for polls, weighted bill splitting, and match scoring, with public poll results and a full-screen scoreboard that works offline.">
   <title data-en="Vote Together · Polls, bill splitting, and scorekeeping">一起投票 · 投票、AA 分账与记分牌</title>
   <link rel="canonical" href="https://ntlx.github.io/vote/">
   <link rel="icon" type="image/png" sizes="400x400" href="/vote/vote-share.png">
@@ -15,8 +15,8 @@
   <meta property="og:site_name" content="一起投票" data-en-content="Vote Together">
   <meta property="og:title" content="一起投票 · 投票、AA 分账与记分牌"
         data-en-content="Vote Together · Polls, bill splitting, and scorekeeping">
-  <meta property="og:description" content="创建投票、按权重分账，用全屏记分牌记录比赛。"
-        data-en-content="Create polls, split bills by weight, and keep score with a full-screen scoreboard.">
+  <meta property="og:description" content="创建投票、按权重分账，也可用全屏记分牌离线记分。"
+        data-en-content="Create polls, split bills by weight, and keep score offline.">
   <meta property="og:image" content="https://ntlx.github.io/vote/vote-share.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="400">
@@ -439,6 +439,7 @@
       pre { font-size:.74rem; padding:14px; }
     }
     @media (max-width:430px) {
+      .section h2::after { right:0; bottom:0; }
       .features { grid-template-columns:minmax(0,1fr); }
       .feature { display:grid; grid-template-columns:42px minmax(0,1fr); gap:4px 13px; align-items:start; }
       .feature-mark { grid-row:span 2; margin:0; } .feature h3 { padding-top:3px; }
@@ -499,7 +500,7 @@
           <g fill="var(--botanical-leaf)" fill-opacity=".8" stroke="var(--botanical-stroke)" stroke-width="1.1"><path d="M12 255c2-26 18-43 46-50 2 26-13 43-46 50ZM40 284c-24-1-40-14-48-38 25 0 41 12 48 38ZM85 342c-25-13-34-34-25-62 23 12 33 32 25 62ZM112 290c10-25 30-37 60-34-10 25-29 37-60 34ZM136 119c-17-21-17-45 0-71 17 21 17 45 0 71ZM139 228c-22-16-28-38-19-66 21 16 28 38 19 66ZM177 178c16-23 38-30 66-20-16 23-38 29-66 20ZM225 119c-14-24-10-47 13-68 13 24 9 47-13 68ZM251 87c3-28 20-46 49-50-3 28-19 45-49 50Z"/></g>
           <g fill="var(--gold)" stroke="var(--botanical-stroke)" stroke-width="1"><circle cx="278" cy="34" r="6"/><circle cx="290" cy="27" r="4"/><circle cx="267" cy="22" r="4"/></g>
         </svg>
-        <div class="demo-caption"><strong data-en="Interactive demo">交互演示</strong><span data-en="Sample poll · Try changing your vote">示例投票，可反复改票</span></div>
+        <div class="demo-caption"><strong data-en="Interactive demo">交互演示</strong><span data-en="Sample poll · Your vote stays on this page">示例投票，可改票，记录仅留在当前页面</span></div>
         <section class="ballot" aria-labelledby="demo-heading">
           <div class="ballot-head">
             <h2 id="demo-heading" data-en="What shall we do this weekend?">周末去哪儿？</h2>
@@ -545,12 +546,12 @@
           <article class="feature">
             <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
             <h3 data-en="Single or multiple choice, with public results">单选、多选，公开结果</h3>
-            <p data-en="Guests can see vote totals and nicknames. Register a unique nickname to vote, change your choices, or withdraw your vote.">访客可以直接看票数和昵称。参与投票时注册一个全站唯一的昵称，之后还能改票或撤回。</p>
+            <p data-en="Guests can see vote totals and nicknames. Register with a unique nickname and a password to vote, change your choices, or withdraw while the poll is open.">访客可以直接看票数和昵称。注册时填写全站唯一的昵称和密码，登录后可在投票开放时投票、改票或撤回。</p>
           </article>
           <article class="feature">
             <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3M8 16.5h2"/></svg></div>
             <h3 data-en="Flexible deadlines">截止日期，随时可调</h3>
-            <p data-en="When the deadline passes, results stay visible and voting and editing are locked. Extend the deadline to resume. Renaming an option preserves its votes and voter order.">到期后保留结果，锁定投票和详情编辑。延后截止日期即可恢复；选项改名始终保留原票和排序。</p>
+            <p data-en="Results stay visible after the deadline. The creator or an administrator can extend or clear it to reopen an expired poll. A manually closed poll also needs to be reopened.">到期后仍可查看结果。创建人或管理员延后或清除截止日期，可让因到期而结束的投票恢复开放。手动关闭的投票还需重新开启。</p>
           </article>
           <article class="feature">
             <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v17M5 7h14M7 7l-3 6h6L7 7ZM17 7l-3 6h6l-3-6ZM7 20h10"/></svg></div>
@@ -559,8 +560,8 @@
           </article>
           <article class="feature">
             <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="8.5" height="16" rx="2"/><rect x="13" y="4" width="8.5" height="16" rx="2"/><path d="M6.75 9v6M17.25 9v6M4.8 12h3.9M15.3 12h3.9"/></svg></div>
-            <h3 data-en="Full-screen scoreboard">全屏比赛记分牌</h3>
-            <p data-en="Large, centered digits make scores easy to read across the court. Switch quickly between tapping the whistle, using the score buttons, and swiping. The whistle button changes color after it sounds, and game-point scores turn yellow.">大号数字居中显示，场上隔远也能看清。吹哨、点按加减分和滑动计分可以连续操作。吹哨后按钮变色，比分达到局点后数字变黄。</p>
+            <h3 data-en="Full-screen, offline scoreboard">支持离线的全屏记分牌</h3>
+            <p data-en="Tap or swipe to score. Large digits are easy to read across the court, the whistle button changes color, and game-point scores turn yellow. The scoreboard works offline once its resources are ready.">大号数字在场上隔远也能看清。点按或滑动计分，吹哨后按钮变色，达到局点时数字变黄。离线资源就绪后，断网也能记分。</p>
           </article>
         </div>
       </div>
@@ -572,21 +573,21 @@
           <p class="section-kicker" data-en="02 / HOW IT WORKS">02 / 使用方式</p>
           <h2 id="guide-title" data-en="User guide">使用说明</h2>
           <p class="section-intro" data-en="Open your self-hosted site. Guests can view results, split bills, and keep score. Sign in to create a poll or vote. The app toolbar contains GitHub, Help, Language, and Management. The question mark opens this guide.">打开你自己部署的站点。访客可以看结果、算 AA 和记分，登录后即可创建投票或参与。页头图标依次是 GitHub、帮助、语言切换和管理。点击问号可打开本使用说明。</p>
-          <p class="section-intro" data-en="To return to the default home page from any app page, select Vote Together next to the check mark in the upper-left corner. The home page opens the first poll in the default order. If Scoreboard is in full screen, first select Exit full screen, then select Vote Together.">从投票详情、账号、管理、AA 计算器或记分牌页面返回默认首页时，点击应用左上角带勾号的「一起投票」。首页会按默认排序打开第一项投票。记分牌处于全屏时，先点「退出全屏」，再点左上角「一起投票」。</p>
+          <p class="section-intro" data-en="Select Vote Together at the top left to return to the app home page. It opens the first poll in the list, where open polls with recent activity appear first. From a full-screen scoreboard, select Exit full screen first.">点应用左上角带勾号的「一起投票」返回首页。首页打开列表中的第一项，近期活跃的进行中投票优先。记分牌处于全屏时，先点「退出全屏」。</p>
         </div>
         <div>
           <ol class="guide-list">
             <li class="step">
               <span class="step-number" aria-hidden="true">1</span>
-              <div><h3 data-en="Register and create a poll">注册并发起投票</h3><p data-en="Register with a nickname and password on the home page. Select Create poll, enter a title and options, choose single or multiple choice, and set a deadline if you need one. Publish the poll and share its page link.">在首页注册昵称和密码。登录后点「创建投票」，填写标题和选项，选择单选或多选，并按需设置截止日期。发布后复制投票页面链接分享。</p></div>
+              <div><h3 data-en="Register and create a poll">注册并发起投票</h3><p data-en="Register with a nickname and password on the home page. Select Create poll, choose single or multiple choice, and enter a title and 2–20 distinct options. The description and deadline are optional. Publish the poll and share its page link.">在首页注册昵称和密码。登录后点「创建投票」，选择单选或多选，填写标题和 2–20 个不同的选项。说明和截止日期可选填。发布后复制投票页面链接分享。</p></div>
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">2</span>
-              <div><h3 data-en="Vote, change a vote, or edit a poll">参与、改票或编辑</h3><p data-en="Open a poll link to see the results. Sign in, select your options, and save. You can change or withdraw your vote while the poll is open. Use I created or I voted in under All polls to find polls you created or where you still have a vote. Select the same filter again to clear it. Creators and administrators can edit a poll or use Change deadline to extend or clear its deadline.">打开链接即可查看结果。登录后勾选并保存，结束前可改票或撤回。在「全部投票」里点「我创建的」或「我参与的」，可找到自己创建的投票或仍有本人选票的投票。再点一次可取消筛选。创建人和管理员可从详情页编辑投票；截止后可点「调整截止日期」延后或清除日期。</p></div>
+              <div><h3 data-en="Vote, change a vote, or edit a poll">参与、改票或编辑</h3><p data-en="Open a poll link to see the results. Sign in, select your options, and save. You can change or withdraw your vote while the poll is open. Use I created or I voted in under All polls to find polls you created or where you still have a vote. Select the same filter again to clear it. While the poll is open, creators and administrators can edit its details. Renaming an option preserves its votes and voter order.">打开链接即可查看结果。登录后勾选并保存，结束前可改票或撤回。在「全部投票」里点「我创建的」或「我参与的」，可找到自己创建的投票或仍有本人选票的投票。再点一次可取消筛选。投票开放时，创建人和管理员可编辑详情。选项改名会保留原有选票和昵称顺序。</p></div>
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">3</span>
-              <div><h3 data-en="Use the bill splitter">用 AA 计算器分账</h3><p data-en="Enter a whole-number total and choose an entire poll or one option. Each person counts once when splitting across the whole poll. Set weights with up to two decimal places, for example by hours attended. Copy the results as one nickname and amount per line. Individual shares round up, so their sum may be higher than the original total.">输入整数总额，选择整场投票或某个选项。按整场计算时，多选的参与者只算一次。可按活动小时数设置两位小数的权重，再点「复制结果」，每行得到「昵称：金额」。每人金额向上取整，合计可能略高。</p></div>
+              <div><h3 data-en="Use the bill splitter">用 AA 计算器分账</h3><p data-en="Enter a non-negative whole-number total and choose an entire poll or one option. Each voter counts once in a whole-poll split. Weights default to 1 and allow up to two decimal places. At least one voter needs a positive weight. Each share rounds up, so the sum may exceed the total. Select Copy results for one nickname and amount per line.">输入非负整数总额，选择整场投票或某个选项。按整场计算时，每位参与者只算一次。权重默认是 1，支持两位小数，至少一人的权重须大于零。每人份额向上取整，合计可能高于原总额。点「复制结果」可逐行复制「昵称：金额」。</p></div>
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">4</span>
@@ -597,14 +598,22 @@
                 <p data-en="Tap Blow whistle beside the title in the upper left. The button widens on larger screens for easier tapping. Its color shows when the whistle has sounded, and screen readers can read the state. Adding a point resets the color. Subtracting a point or trying to add past 99 preserves it.">点左上角标题旁的「吹哨」播放哨声。大屏上按钮会加宽，方便触摸。按钮变色提示已吹哨，读屏也能识别状态。成功加一分后恢复原色，减分或已到 99 时再次加分会保留当前颜色。</p>
                 <p data-en="Under Game point, choose one of 10, 14, 20, or 24. Select Custom to enter a two-digit score from 10 to 99. Scores at or above the threshold turn bright yellow. Select None to clear the highlight. At a tie, both sides use the same background. When a side leads, only that side's cards brighten. The indicators stay readable in light and dark modes.">在「局点分数」中单选 10、14、20 或 24，也可选「自定义」后输入 10–99 的两位整数。比分达到或超过局点后，数字变亮黄。选「不设置」可关闭黄字。平分时两队底板同色，领先时只提亮领先方。亮暗主题下两种提示都清楚可读。</p>
                 <p data-en="Select Reset scores to the left of Game point to open a confirmation dialog that blurs the background. Select Confirm reset to return both scores to zero and reset the whistle to Not blown. The game-point setting stays in place. Select Cancel to continue the match.">点「局点分数」左侧的「重置分数」，会打开确认框并模糊背景。点「确认重置」后，双方比分归零，吹哨状态恢复为「未吹哨」，局点设置保留。点「取消」可继续当前比赛。</p>
-                <p data-en="Select Full screen to enlarge the scores while keeping scoring, the whistle, and game-point settings available. If native full screen is unavailable, the scoreboard fills the browser viewport. Switching modes or languages keeps the current match state. Reload the page to start over.">点「全屏」放大比分，仍可计分、吹哨和修改局点。浏览器不支持原生全屏时，记分牌会铺满网页可视区域。进出全屏或切换语言会保留当前比赛状态，刷新页面则重新开始。</p>
-                <p data-en="Install Vote from your browser menu (on iOS Safari, use Share and Add to Home Screen). Visit while online once and wait for Offline resources ready under the swipe tip in the scoreboard toolbar. The app shell and scoreboard then work offline, including the whistle sound. Polls, user accounts, permissions, bill-splitting lists, and management still need the server. PWA installation requires HTTPS, except for localhost. Opening the scoreboard online restores missing offline resources. If it says Offline update downloaded, close all Vote pages and reopen the app.">可从浏览器菜单安装 Vote（iOS Safari 使用「分享」→「添加到主屏幕」）。首次联网访问后，等待记分牌顶部的手势提示下方显示「离线资源已就绪」。之后应用框架和记分牌可离线使用，包括吹哨音效。投票、用户账号、权限、AA 名单和管理功能仍需要服务器。PWA 安装需要 HTTPS，localhost 除外。联网打开记分牌会补齐缺失的离线资源。看到「离线更新已下载」时，关闭本站所有页面后重新打开即可启用新版。</p>
+                <p data-en="Select Full screen to enlarge the scores while keeping scoring, the whistle, and game-point settings available. If native full screen is unavailable, the scoreboard fills the browser viewport. Switching modes or languages keeps the current match state. Reload the page to start over. The swipe tip and offline status are between the whistle and reset buttons. Longer text scrolls within the same line.">点「全屏」放大比分，仍可计分、吹哨和修改局点。浏览器不支持原生全屏时，记分牌会铺满网页可视区域。进出全屏或切换语言会保留当前比赛状态，刷新页面则重新开始。手势提示和离线状态位于吹哨与重置按钮之间，放不下时在原行滚动。</p>
+              </div>
+            </li>
+            <li class="step">
+              <span class="step-number" aria-hidden="true">5</span>
+              <div>
+                <h3 data-en="Install the app and keep score offline">安装应用与离线记分</h3>
+                <p data-en="Open your self-hosted app over HTTPS. Use the browser’s install option when available. On an iPhone, use Safari’s Share menu to add it to the Home Screen. If offered, turn on Open as Web App. HTTP on localhost works for testing.">通过 HTTPS 打开自己部署的应用，在支持的浏览器中选择安装。iPhone 可在 Safari 的「分享」菜单中选择「添加到主屏幕」。如果看到「作为网页 App 打开」，请开启。localhost 上的 HTTP 可用于本机测试。</p>
+                <p data-en="While online, open Scoreboard in the browser or installed app you plan to use. Wait for Offline resources ready below the swipe tip. After that, you can reload the scoreboard offline or launch the app and open Scoreboard from the offline notice. Polls, accounts, voter lists for bill splitting, and management require the server.">在平时使用的浏览器或已安装的应用中，先联网打开记分牌，等手势提示下方显示「离线资源已就绪」。之后可以断网刷新记分牌，也可启动应用后从离线提示页进入。投票、账号、AA 名单和管理操作仍需连接服务器。</p>
+                <p data-en="If preparation fails, reconnect and reopen Scoreboard to restore missing resources. If Offline update downloaded appears, close all tabs and installed app windows for that site, then reopen it to apply the update.">准备失败时，恢复连接后重新打开记分牌，应用会补齐缺失的离线资源。看到「离线更新已下载」时，关闭本站所有标签页和独立应用窗口，再重新打开即可启用新版。</p>
               </div>
             </li>
           </ol>
           <details class="faq">
             <summary data-en="How do deadlines work?">截止日期如何生效？</summary>
-            <p data-en="Voting remains open through the selected date in Beijing time. After that, voting and editing are locked. If a poll was closed manually, its creator or an administrator must reopen it after adjusting the deadline.">按北京时间，所选日期当天仍可投票。截止后详情和选票锁定。如果投票曾手动结束，调整日期后还需由创建人或管理员重新开放。</p>
+            <p data-en="The poll stays open through the selected date in Beijing time. After that, results remain visible and voting and detail edits stop. Its creator or an administrator can use Change deadline to extend or clear the date. If the poll was closed manually, they must also reopen it.">按北京时间，所选日期当天仍可投票。截止后可以继续查看结果，投票和详情编辑暂停。创建人或管理员可点「调整截止日期」延后或清除日期。若投票曾手动关闭，还需手动重新开启。</p>
           </details>
           <details class="faq">
             <summary data-en="What can I manage from the gear icon?">齿轮图标能管理什么？</summary>
@@ -625,9 +634,10 @@
           <h2 id="deploy-title" data-en="Deploy with Docker">Docker 部署</h2>
           <p class="section-intro"><span data-en="Install Docker Compose on a Linux host and start from the sample configuration. SQLite stores its data in the local">准备好 Docker Compose，在 Linux 主机上从示例文件开始。SQLite 数据会保存在本地</span> <code>./data</code> <span data-en="directory.">目录。</span></p>
           <p class="deploy-note"><span data-en="Before first launch, open">首次启动前，在</span> <code>.env</code> <span data-en="and set">中设置</span> <code>ADMIN_PASSWORD</code> <span data-en="and">和</span> <code>SECRET_KEY</code><span data-en=" using separate random values. After starting, open ">，两者使用独立的随机值。启动后在本机打开 </span><code>http://localhost:56789/</code><span data-en=" on your machine.">。</span></p>
-          <p class="deploy-note"><span data-en="The prebuilt image">预构建镜像</span> <code>ghcr.io/ntlx/vote:latest</code> <span data-en="supports Linux amd64 and ARM64.">支持 Linux amd64 和 ARM64。</span></p>
-          <p class="deploy-note" data-en="To update a source-based deployment, get the latest source, rerun the startup command, and check the container and the app’s /healthz endpoint.">已有源码部署可在更新源码后重新运行启动命令，再检查容器状态和应用的 /healthz 端点。</p>
-          <a class="repo-link" href="https://github.com/NTLx/vote#docker-compose-部署"><span data-en="Read the full deployment guide">查看完整部署说明</span><span aria-hidden="true">↗</span></a>
+          <p class="deploy-note"><span data-en="The image">镜像</span> <code>ghcr.io/ntlx/vote:latest</code> <span data-en="follows the main branch. Pin a release using its Git tag, for example">随主分支更新。要固定正式版本，请使用对应的 Git 标签，例如</span> <code>ghcr.io/ntlx/vote:v2.0.0</code><span data-en=". Both tags support Linux amd64 and arm64.">。两种标签均支持 Linux amd64 和 arm64。</span></p>
+          <p class="deploy-note" data-en="To update a source-based deployment, update the source and rerun the startup command. Check container health and the app’s /healthz endpoint. Use an HTTPS reverse proxy to install the app on other devices.">源码部署更新时，拉取代码后重新运行启动命令，再检查容器状态和应用的 /healthz 端点。要在其他设备上安装 PWA，请通过 HTTPS 反向代理访问。</p>
+          <a class="repo-link" href="https://github.com/NTLx/vote#docker-compose-部署"
+             data-en-href="https://github.com/NTLx/vote/blob/main/README_EN.md#deploy-with-docker-compose"><span data-en="Read the full deployment guide">查看完整部署说明</span><span aria-hidden="true">↗</span></a>
         </div>
         <div class="terminal-stack">
           <div class="terminal">
@@ -663,7 +673,7 @@ install -m 600 .env.example .env</code></pre>
     const translatedText = Array.from(document.querySelectorAll("[data-en]"), element => ({
       element, chinese: element.textContent, english: element.dataset.en,
     }));
-    const translatedAttributes = ["title", "aria-label", "content", "lang"].flatMap(name =>
+    const translatedAttributes = ["title", "aria-label", "content", "lang", "href"].flatMap(name =>
       Array.from(document.querySelectorAll(`[data-en-${name}]`), element => ({
         element, name, chinese: element.getAttribute(name), english: element.getAttribute(`data-en-${name}`),
       })),
@@ -675,7 +685,7 @@ install -m 600 .env.example .env</code></pre>
         you: "、你",
         vote: "试投一票",
         revote: "确认改票",
-        voted: "已记录你的示例投票。",
+        voted: "示例结果已计入你的一票。",
         changed: "已更新你的示例投票。",
         copy: "复制命令",
         copied: "已复制",
@@ -691,7 +701,7 @@ install -m 600 .env.example .env</code></pre>
         you: ", you",
         vote: "Cast a demo vote",
         revote: "Update your vote",
-        voted: "Your demo vote is saved.",
+        voted: "Your vote is counted in the demo.",
         changed: "Your demo vote was updated.",
         copy: "Copy command",
         copied: "Copied",
