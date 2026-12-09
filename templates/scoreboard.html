@@ -39,16 +39,25 @@
             </button>
         </div>
         <div class="score-tools">
-            <label class="score-target">
-                {{ t('局点分数') }}
-                <select id="score-target" autocomplete="off">
-                    <option value="" {{ lattr('text', '不设置') }}>{{ tr('不设置') }}</option>
-                    {% for points in (10, 14, 20, 24) %}
-                    <option value="{{ points }}">{{ points }}</option>
-                    {% endfor %}
-                    <option value="custom" {{ lattr('text', '自定义') }}>{{ tr('自定义') }}</option>
-                </select>
-            </label>
+            <div class="score-target-tools">
+                <button type="button" class="button" id="score-reset" aria-haspopup="dialog"
+                        {{ lattr('title', '重置分数') }}>
+                    <svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 4v5h5M4 9a8 8 0 1 1 .5 7"/>
+                    </svg>
+                    {{ t('重置分数') }}
+                </button>
+                <label class="score-target">
+                    {{ t('局点分数') }}
+                    <select id="score-target" autocomplete="off">
+                        <option value="" {{ lattr('text', '不设置') }}>{{ tr('不设置') }}</option>
+                        {% for points in (10, 14, 20, 24) %}
+                        <option value="{{ points }}">{{ points }}</option>
+                        {% endfor %}
+                        <option value="custom" {{ lattr('text', '自定义') }}>{{ tr('自定义') }}</option>
+                    </select>
+                </label>
+            </div>
             <input id="score-target-custom" type="text" inputmode="numeric" pattern="[1-9][0-9]"
                    placeholder="10–99" autocomplete="off" {{ lattr('aria-label', '自定义局点分数') }}
                    aria-describedby="score-target-error" hidden disabled>
@@ -73,5 +82,13 @@
     </div>
     <p class="score-hint">{{ t('除点击加减分按钮外，在对应分数上滑可加分，下滑可减分') }}</p>
     <audio id="score-audio" src="{{ url_for('static', filename='whistle.mp3') }}" preload="auto"></audio>
+    <dialog id="score-reset-dialog" aria-labelledby="score-reset-title" aria-describedby="score-reset-description">
+        <h2 id="score-reset-title">{{ t('重置分数') }}</h2>
+        <p id="score-reset-description">{{ t('确定将双方比分重置为 00:00 吗？') }}</p>
+        <form method="dialog">
+            <button type="submit" class="button" autofocus>{{ t('取消') }}</button>
+            <button type="submit" class="button danger-solid" value="reset">{{ t('确认重置') }}</button>
+        </form>
+    </dialog>
 </section>
 {% endblock %}
