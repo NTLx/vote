@@ -88,6 +88,7 @@ class PwaRoutesTest(unittest.TestCase):
         self.assertIn('if (request.method !== "GET") return;', script)
         self.assertIn('url.pathname.startsWith("/static/")', script)
         self.assertIn('url.pathname === "/scoreboard"', script)
+        self.assertIn("__vote_pwa_ready__", script)
         self.assertNotIn("skipWaiting", script)
 
 

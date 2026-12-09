@@ -44,6 +44,12 @@ self.addEventListener("install", event => {
             for (const resource of resources) {
                 await cache.put(resource.request, resource.response);
             }
+            await cache.put(
+                new URL("/__vote_pwa_ready__", self.location.origin).href,
+                new Response(JSON.stringify({ version: VERSION, assets: PRECACHE_URLS }), {
+                    headers: { "Content-Type": "application/json" }
+                })
+            );
         } catch (error) {
             await caches.delete(CACHE_NAME);
             throw error;

@@ -30,19 +30,14 @@
         status.textContent = messages[locale][key];
     }
 
-    const requiredResources = [
-        "/offline/scoreboard",
-        "/static/site.css?v=" + encodeURIComponent(buildId),
-        "/static/scoreboard.css?v=" + encodeURIComponent(buildId),
-        "/static/scoreboard.js?v=" + encodeURIComponent(buildId),
-        "/static/whistle.mp3?v=" + encodeURIComponent(buildId),
-        "/static/fonts/InterVariable-v4.1.woff2"
-    ];
-
     async function resourcesReady() {
         try {
             const cache = await caches.open("vote-pwa-" + buildId);
-            const entries = await Promise.all(requiredResources.map(path =>
+            const marker = await cache.match(new URL("/__vote_pwa_ready__", location.origin).href);
+            if (!marker) return false;
+            const readiness = await marker.json();
+            if (readiness.version !== buildId || !Array.isArray(readiness.assets)) return false;
+            const entries = await Promise.all(readiness.assets.map(path =>
                 cache.match(new URL(path, location.origin).href)
             ));
             return entries.every(Boolean);
@@ -62,7 +57,13 @@
 
     function watchWorker(worker) {
         if (!worker) return;
-        worker.addEventListener("statechange", refreshStatus);
+        worker.addEventListener("statechange", async () => {
+            if (worker.state === "redundant") {
+                setStatus(await resourcesReady() ? "ready" : (navigator.onLine ? "failed" : "unavailable"));
+            } else {
+                refreshStatus();
+            }
+        });
     }
 
     async function registerWorker() {
