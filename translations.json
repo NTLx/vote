@@ -241,5 +241,8 @@
   "投票详情已更新。": "Poll details updated.",
   "请先登录管理员账户。": "Please sign in as an administrator.",
   "投票状态无效。": "Invalid poll status.",
-  "此次重置未生效，请从用户列表重新操作。": "The password was not reset. Try again from the user list."
+  "此次重置未生效，请从用户列表重新操作。": "The password was not reset. Try again from the user list.",
+  "重置分数": "Reset scores",
+  "确定将双方比分重置为 00:00 吗？": "Reset both teams’ scores to 00:00?",
+  "确认重置": "Confirm reset"
 }

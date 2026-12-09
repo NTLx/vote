@@ -3,6 +3,8 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const whistle = document.getElementById("score-whistle");
 const audio = document.getElementById("score-audio");
 const audioError = board.querySelector(".score-audio-error");
+const resetButton = document.getElementById("score-reset");
+const resetDialog = document.getElementById("score-reset-dialog");
 const fullscreen = document.getElementById("score-fullscreen");
 const siteHeader = document.querySelector(".site-header");
 const targetSelect = document.getElementById("score-target");
@@ -127,20 +129,35 @@ function showDigit(digit, previous, next, delta) {
         };
 }
 
+function setScore(output, next) {
+    const previous = output.value;
+    if (next === previous) return false;
+    output.value = next;
+    const digits = output.closest(".score-face").querySelectorAll(".score-digit");
+    const direction = next > previous ? 1 : -1;
+    digits.forEach((digit, index) => showDigit(digit, previous[index], next[index], direction));
+    return true;
+}
+
+resetButton.addEventListener("click", () => resetDialog.showModal());
+resetDialog.querySelector("form").addEventListener("submit", event => {
+    if (event.submitter?.value !== "reset") return;
+    scoreValues.forEach(output => setScore(output, "00"));
+    updateScoreHighlights();
+    setWhistle(false);
+});
+
 for (const side of board.querySelectorAll(".score-side")) {
     const output = side.querySelector(".score-value");
     const face = side.querySelector(".score-face");
-    const digits = face.querySelectorAll(".score-digit");
     let gesture;
 
     function changeScore(delta) {
-        const previous = output.value;
-        const next = String(Math.max(0, Math.min(99, Number(previous) + delta))).padStart(2, "0");
-        if (next === previous) return;
-        output.value = next;
+        if (resetDialog.open) return;
+        const next = String(Math.max(0, Math.min(99, Number(output.value) + delta))).padStart(2, "0");
+        if (!setScore(output, next)) return;
         updateScoreHighlights();
         if (delta > 0) setWhistle(false);
-        digits.forEach((digit, index) => showDigit(digit, previous[index], next[index], delta));
     }
 
     for (const button of side.querySelectorAll("[data-delta]")) {
@@ -202,7 +219,7 @@ fullscreen.addEventListener("click", async () => {
 });
 document.addEventListener("fullscreenchange", syncFullscreen);
 document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && board.classList.contains("score-viewport")) {
+    if (event.key === "Escape" && !resetDialog.open && board.classList.contains("score-viewport")) {
         board.classList.remove("score-viewport");
         fullscreen.focus({ preventScroll: true });
         syncFullscreen();

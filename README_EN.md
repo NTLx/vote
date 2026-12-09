@@ -4,6 +4,7 @@
 
 Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme.
 
+
 ## PWA installation and offline use
 
 Vote can be installed as a standalone app from a supported browser. On the first online visit, it caches the shared app shell, first-party CSS and JavaScript, fonts, icons, and scoreboard resources. Once the scoreboard reports “Offline resources ready”, it can be launched and used without a network connection, including scoring, animations, full screen, game points, and the whistle sound.
@@ -97,4 +98,5 @@ Open **Scoreboard** next to **Bill splitter** on the home page, or open `/scoreb
 - **Keep play moving** — Both sides start at `00:00` and can score from `00` to `99`. Each side's `+` and `−` sit directly below the tens and ones cards. Swipe up on a score to add a point or down to subtract one. The digits flip in the same direction. Switch quickly between the whistle, score buttons, and swipes. Button feedback keeps the touch targets in place. With reduced motion enabled, scores update directly.
 - **Whistle** — Select **Blow whistle** next to the title in the upper left. The button widens on larger screens for easier tapping. Its color shows when the whistle has sounded, and screen readers can read the state. A successful point addition resets the color. Subtracting a point or trying to add past `99` preserves it.
 - **Game point and lead** — Choose a single preset under **Game point** from `10`, `14`, `20`, and `24`, or select **Custom** and enter a two-digit number from `10` to `99`. Scores at or above that number turn bright yellow. Select **None** to clear the yellow highlight. Both sides use the same background at a tie. When a side leads, only that side's cards brighten. Both indicators are readable in light and dark modes.
+- **Reset scores** — Select **Reset scores** to the left of **Game point** to open a confirmation dialog that blurs the background. Select **Confirm reset** to return both scores to zero and reset the whistle to **Not blown**. The game-point setting stays in place. Select **Cancel** to continue the match.
 - **Full screen** — Select **Full screen** to enlarge the scores while keeping scoring, the whistle, and game-point settings available. If native full screen is unavailable, the scoreboard fills the browser's viewport. Changing the display mode or language preserves the match state for the current page. Reloading starts over.

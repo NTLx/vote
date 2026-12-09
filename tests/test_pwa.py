@@ -100,5 +100,24 @@ class PwaRoutesTest(unittest.TestCase):
         self.assertNotIn("skipWaiting", script)
 
 
+    def test_score_reset_confirmation_is_shared_by_online_and_offline_scoreboards(self):
+        for path in ("/scoreboard", "/offline/scoreboard"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                html = response.get_data(as_text=True)
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('id="score-reset"', html)
+                self.assertIn('id="score-reset-dialog"', html)
+                self.assertIn('value="reset"', html)
+                self.assertIn("确认重置", html)
+                response.close()
+
+        response = self.client.get("/static/scoreboard.js?v=pwa-test-build")
+        script = response.get_data(as_text=True)
+        self.assertIn("resetDialog.showModal()", script)
+        self.assertIn('event.submitter?.value !== "reset"', script)
+        response.close()
+
+
 if __name__ == "__main__":
     unittest.main()
