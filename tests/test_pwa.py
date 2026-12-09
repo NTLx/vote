@@ -85,6 +85,7 @@ class PwaRoutesTest(unittest.TestCase):
     def test_worker_only_caches_static_assets_and_never_takes_over_mid_match(self):
         response = self.client.get("/sw.js")
         script = response.get_data(as_text=True)
+        response.close()
         self.assertIn('if (request.method !== "GET") return;', script)
         self.assertIn('url.pathname.startsWith("/static/")', script)
         self.assertIn('url.pathname === "/scoreboard"', script)
