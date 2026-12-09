@@ -33,6 +33,10 @@ class PwaRoutesTest(unittest.TestCase):
         self.assertIn("192x192", icon_sizes)
         self.assertIn("512x512", icon_sizes)
         self.assertTrue(any(icon["sizes"] == "400x400" for icon in manifest["icons"]))
+        icon = self.client.get("/static/pwa/icon.svg")
+        self.assertEqual(icon.status_code, 200)
+        self.assertEqual(icon.mimetype, "image/svg+xml")
+        icon.close()
 
     def test_service_worker_has_root_scope_and_is_not_http_cached(self):
         response = self.client.get("/sw.js?v=pwa-test-build")
@@ -55,7 +59,10 @@ class PwaRoutesTest(unittest.TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
-                self.assertNotIn("csrf", response.get_data(as_text=True).lower())
+                html = response.get_data(as_text=True)
+                self.assertNotIn("csrf", html.lower())
+                if path == "/offline":
+                    self.assertIn('data-l10n-text-en="Cannot connect to the Vote server"', html)
                 self.assertIn("no-store", response.headers.get("Cache-Control", ""))
                 self.assertIsNone(response.headers.get("Set-Cookie"))
 

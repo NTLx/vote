@@ -4,11 +4,15 @@
 {% block content %}
 <section class="card empty offline-card" aria-labelledby="offline-title">
     <p class="eyebrow">OFFLINE</p>
-    <h1 id="offline-title">{{ t('当前无法连接 Vote 服务器') }}</h1>
-    <p>{{ t('应用框架已缓存在此设备，但投票、用户、权限、AA 名单和管理操作需要连接服务器。') }}</p>
+    <h1 id="offline-title" data-l10n-text-zh="当前无法连接 Vote 服务器"
+        data-l10n-text-en="Cannot connect to the Vote server">{{ t('当前无法连接 Vote 服务器') }}</h1>
+    <p data-l10n-text-zh="应用框架已缓存在此设备，但投票、用户、权限、AA 名单和管理操作需要连接服务器。"
+       data-l10n-text-en="The app shell is cached on this device, but polls, users, permissions, bill-splitting lists, and management actions require a server connection.">{{ t('应用框架已缓存在此设备，但投票、用户、权限、AA 名单和管理操作需要连接服务器。') }}</p>
     <div class="heading-actions">
-        <a class="button primary-button" href="{{ url_for('scoreboard') }}">{{ t('记分牌') }}</a>
-        <a class="button quiet" href="{{ url_for('index') }}">{{ t('重新连接') }}</a>
+        <a class="button primary-button" href="{{ url_for('scoreboard') }}"
+           data-l10n-text-zh="记分牌" data-l10n-text-en="Scoreboard">{{ t('记分牌') }}</a>
+        <a class="button quiet" href="{{ url_for('index') }}"
+           data-l10n-text-zh="重新连接" data-l10n-text-en="Reconnect">{{ t('重新连接') }}</a>
     </div>
 </section>
 {% endblock %}
