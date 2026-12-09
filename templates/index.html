@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "poll_scope_buttons.html" import poll_scope_buttons with context %}
 {% set custom_title = poll.title if poll else none %}
 {% block head %}
     {% set site_name = tr('一起投票') %}
@@ -135,19 +136,28 @@
             </div>
             {% endif %}
         </section>
-        {% if polls %}
+        {% if polls or show_poll_scopes %}
         <nav class="card poll-list" aria-labelledby="poll-list-title">
             <h2 id="poll-list-title">{{ t('全部投票') }}</h2>
+            {% if show_poll_scopes %}
+            <div class="heading-actions">
+                {{ poll_scope_buttons('index', scope, dict(poll_id=list_poll_id)) }}
+            </div>
+            {% endif %}
+            {% if polls %}
             <ul>
                 {% for item in polls %}
                 <li>
-                    <a href="{{ url_for('index', poll_id=item.id) }}" {% if item.id == poll.id %}aria-current="page"{% endif %}>
+                    <a href="{{ url_for('index', poll_id=item.id, scope=scope) }}" {% if item.id == poll.id %}aria-current="page"{% endif %}>
                         <span>{{ item.title }}</span>
                         <small>{{ t('投票中' if item.accepting_votes else ('已截止' if item.deadline_passed else '已结束')) }}</small>
                     </a>
                 </li>
                 {% endfor %}
             </ul>
+            {% else %}
+            <p class="muted">{{ t('没有符合筛选条件的投票。' if scope else '暂无投票') }}</p>
+            {% endif %}
         </nav>
         {% endif %}
     </aside>

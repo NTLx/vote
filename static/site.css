@@ -400,7 +400,7 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     color: var(--gold-strong);
 }
 .poll-list ul { margin-top: 10px; padding: 0; list-style: none; }
-.poll-list a {
+.poll-list li a {
     display: flex;
     gap: 10px;
     align-items: center;
@@ -413,7 +413,8 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     transition: color var(--motion-fast) var(--ease-standard),
                 background-color var(--motion-fast) var(--ease-standard);
 }
-.poll-list a:hover, .poll-list a[aria-current="page"] { background: var(--wash); color: var(--accent); }
+.poll-list li a:hover, .poll-list li a[aria-current="page"] { background: var(--wash); color: var(--accent); }
+.poll-list .heading-actions { margin-block: 10px; }
 .poll-list small { flex: none; color: var(--muted); }
 .notice {
     padding: 13px 16px;
@@ -461,7 +462,7 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
     box-shadow: var(--shadow-card);
 }
 .management-nav .button { min-height: 40px; border-radius: 10px; }
-.management-nav .button[aria-current="true"] {
+.management-nav .button[aria-current="true"], .poll-scope-button[aria-current="true"] {
     border-color: var(--accent-border);
     color: var(--accent-ink);
     background: linear-gradient(135deg, var(--accent), var(--accent-hover));

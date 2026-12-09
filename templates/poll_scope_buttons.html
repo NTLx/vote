@@ -1,0 +1,7 @@
+{% macro poll_scope_buttons(endpoint, scope, query) %}
+    {% for value, label in [('created', '我创建的'), ('participated', '我参与的')] %}
+    <a class="button secondary-button poll-scope-button"
+       href="{{ url_for(endpoint, **dict(query, scope=none if scope == value else value)) }}"
+       {% if scope == value %}aria-current="true"{% endif %}>{{ t(label) }}</a>
+    {% endfor %}
+{% endmacro %}

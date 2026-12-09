@@ -1,9 +1,13 @@
 {% macro user_filter(field, label) %}
+{% set selected = filters.get(field) %}
 <label>{{ t(label) }}
     <select name="{{ field }}">
         <option value="" {{ lattr('text', '不限') }}>{{ tr('不限') }}</option>
+        {% if selected and selected not in users | map(attribute='nickname') | list %}
+        <option value="{{ selected }}" selected>{{ selected }}</option>
+        {% endif %}
         {% for user in users %}
-        <option value="{{ user.nickname }}"{% if filters.get(field) == user.nickname %} selected{% endif %}>{{ user.nickname }}</option>
+        <option value="{{ user.nickname }}"{% if selected == user.nickname %} selected{% endif %}>{{ user.nickname }}</option>
         {% endfor %}
     </select>
 </label>
@@ -20,6 +24,7 @@
 </fieldset>
 {% endmacro %}
 <form class="stack management-filters" method="get" action="{{ url_for('admin') }}" {{ lattr('aria-label', '筛选和排序') }}>
+    {% if filters.get('scope') %}<input type="hidden" name="scope" value="{{ filters.scope }}">{% endif %}
     <div class="management-filter-grid">
         <label>{{ t('关键词') }}
             <input name="keyword" value="{{ filters.get('keyword', '') }}" {{ lattr('placeholder', '标题、说明或选项') }}>

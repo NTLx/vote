@@ -34,6 +34,14 @@ POLL_STATUS = """
     p.is_open AND (p.deadline IS NULL OR p.deadline >= :today) AS accepting_votes
 """
 POLL_ACTIVITY_ORDER = "accepting_votes DESC, CASE WHEN accepting_votes THEN p.last_activity_at END DESC, p.id DESC"
+POLL_SCOPES = {
+    # Only the administrator could create polls without a recorded creator ID.
+    "created": "(p.creator_id = :voter_id OR (:admin_active AND p.creator_id IS NULL))",
+    "participated": """
+        EXISTS (SELECT 1 FROM options AS o JOIN selections AS s ON s.option_id = o.id
+                WHERE o.poll_id = p.id AND s.voter_id = :voter_id)
+    """,
+}
 MANAGEMENT_ORDERS = {
     "activity": ("最近活跃优先", POLL_ACTIVITY_ORDER),
     "created-desc": ("创建时间从新到旧", "p.created_at DESC NULLS LAST, p.id DESC"),
@@ -232,10 +240,11 @@ def poll_with_status(db, poll_id):
     return poll
 
 
-def list_public_polls(db):
+def list_public_polls(db, scope=None, voter_id=None, admin_active=False):
+    matches_scope = POLL_SCOPES.get(scope, "1")
     return db.execute(
-        f"SELECT p.*, {POLL_STATUS} FROM polls AS p ORDER BY {POLL_ACTIVITY_ORDER}",
-        {"today": poll_today()},
+        f"SELECT p.*, {POLL_STATUS}, {matches_scope} AS matches_scope FROM polls AS p ORDER BY {POLL_ACTIVITY_ORDER}",
+        {"today": poll_today(), "voter_id": voter_id, "admin_active": admin_active},
     ).fetchall()
 
 
@@ -251,7 +260,12 @@ def mark_polls_active(db, poll_ids):
 def index(poll_id=None):
     db = database()
     voter = current_voter()
-    polls = list_public_polls(db)
+    admin_active = is_admin()
+    voter_id = voter["id"] if voter else None
+    show_poll_scopes = voter is not None or admin_active
+    scope = request.args.get("scope") if show_poll_scopes else None
+    scope = scope if scope in POLL_SCOPES else None
+    polls = list_public_polls(db, scope, voter_id, admin_active)
     if poll_id is None:
         poll = polls[0] if polls else None
     else:
@@ -261,7 +275,6 @@ def index(poll_id=None):
 
     options = {}
     participants = set()
-    voter_id = voter["id"] if voter else None
     if poll:
         for row in db.execute(
             """
@@ -287,9 +300,10 @@ def index(poll_id=None):
     share_url = url_for("index", poll_id=poll_id, _external=not PUBLIC_ORIGIN)
     share_image_url = url_for("static", filename="vote-share.png", _external=not PUBLIC_ORIGIN)
     return render_template(
-        "index.html", polls=polls, poll=poll, options=list(options.values()),
+        "index.html", polls=[item for item in polls if item["matches_scope"]], poll=poll,
+        scope=scope, show_poll_scopes=show_poll_scopes, list_poll_id=poll_id, options=list(options.values()),
         voter=voter, participants=len(participants), max_vote_count=max_vote_count,
-        admin_active=is_admin(), can_create=is_admin() or (voter and voter["registered"]),
+        admin_active=admin_active, can_create=admin_active or (voter and voter["registered"]),
         can_edit=poll and can_edit_poll(poll, voter),
         share_url=PUBLIC_ORIGIN + share_url, share_image_url=PUBLIC_ORIGIN + share_image_url,
     )
@@ -585,7 +599,10 @@ def management_filters(admin_active):
     fields = ["keyword", "sort", "created_from", "created_to", "deadline_from", "deadline_to", "participant"]
     if admin_active:
         fields.append("creator")
-    return {field: value for field in fields if (value := request.args.get(field, "").strip())}
+    filters = {field: value for field in fields if (value := request.args.get(field, "").strip())}
+    if (scope := request.args.get("scope")) in POLL_SCOPES:
+        filters["scope"] = scope
+    return filters
 
 
 @app.get("/admin")
@@ -602,27 +619,30 @@ def admin():
     }
     order = orders.get(filters.get("sort"), orders["activity"])[1]
     db = database()
+    scope = filters.get("scope")
+    params = {"today": poll_today(), "admin_active": admin_active, "voter_id": voter["id"] if voter else None}
+    # Regular users may browse other polls in the participated view. Write permissions are checked separately.
+    visibility = POLL_SCOPES.get(scope, "1" if admin_active else POLL_SCOPES["created"])
     if admin_active:
         users = db.execute("SELECT nickname FROM voters ORDER BY nickname_key").fetchall()
     else:
         users = db.execute(
-            """
+            f"""
             SELECT DISTINCT v.nickname, v.nickname_key
             FROM voters AS v
             JOIN selections AS s ON s.voter_id = v.id
             JOIN options AS o ON o.id = s.option_id
             JOIN polls AS p ON p.id = o.poll_id
-            WHERE p.creator_id = ?
+            WHERE {visibility}
             ORDER BY v.nickname_key
             """,
-            (voter["id"],),
+            params,
         ).fetchall()
     nicknames = {nickname_key(user["nickname"]): user["nickname"] for user in users}
     for field in ("creator", "participant"):
         if field in filters:
             filters[field] = nicknames.get(nickname_key(filters[field]), filters[field])
-    conditions = ["(:admin_active OR p.creator_id = :voter_id)"]
-    params = {"today": poll_today(), "admin_active": admin_active, "voter_id": voter["id"] if voter else None}
+    conditions = [visibility]
     if "keyword" in filters:
         params["keyword"] = nickname_key(filters["keyword"])
         db.create_function("fold_text", 1, nickname_key, deterministic=True)
@@ -670,7 +690,10 @@ def admin():
         """,
         params,
     ).fetchall()
-    return render_template("admin.html", polls=polls, filters=filters, orders=orders, users=users)
+    manageable_ids = {poll["id"] for poll in polls if can_edit_poll(poll, voter)}
+    return render_template(
+        "admin.html", polls=polls, filters=filters, orders=orders, users=users, manageable_ids=manageable_ids,
+    )
 
 
 @app.get("/admin/profile")

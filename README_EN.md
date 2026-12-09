@@ -41,6 +41,7 @@ docker compose exec vote gunicornc -s /tmp/vote-gunicorn.ctl -c 'show workers'
 ## Polls and voting
 
 - All polls, the management list, and the Bill splitter share the same ordering. Open polls appear first, with the most recently active on top. When activity times match or are missing, newer polls appear first. Closed and expired polls appear afterward, newest first. The home page opens the first poll in that order.
+- After signing in, select **I created** or **I voted in** under **All polls** to narrow the list. Select the same button again to clear it. **I voted in** shows polls where you still have a vote.
 - Creating a poll, voting, changing a vote, withdrawing a vote, or reopening a poll updates its activity time. Changing the language in the header preserves the current form values.
 - Registration requires a nickname and password. Nicknames are unique across the site. Registration, renaming, and administrator nickname setup ignore case and full-width differences when checking for duplicates. If you clear your cookies or change devices, sign in again to edit your votes in open polls. User passwords are stored as hashes.
 - Upgrades preserve nicknames and votes from before password-based sign-in. Existing nickname-only users can select **Set password** in the original browser while its cookie is still present. After setting a password, they can sign in on another device. A public nickname alone cannot recover an old voting identity if the cookie is gone.
@@ -52,7 +53,9 @@ Select the gear icon in the header. Use **My profile** and **Manage polls** to s
 
 In **Manage users**, administrators can see account status, registration and last sign-in times, the latest recorded vote, and counts of polls created and voted in. Select a nonzero count to open the matching polls. Administrators can also reset passwords here.
 
-Combine keyword, participant nickname, creation date, and deadline filters. Administrators can also filter by creator. Regular users can filter by participant within the polls they created. Date ranges include both endpoints and use Beijing time. Sort by recent activity, creation time, or deadline. Administrators can also sort by creator. Missing times on older accounts or polls appear as **Not recorded**.
+Next to **Create poll**, **I created** and **I voted in** work with the filters and sort order already applied. You can also select a shortcut first, set a keyword, participant nickname, creation date, or deadline, and select **Apply filters and sorting**. Administrators can also filter by creator. Select **Clear filters and sorting** to reset the shortcut and the other filters.
+
+Regular users see their own polls by default. Under **I voted in**, they can also open polls created by others where they still have a vote. Date ranges include both endpoints and use Beijing time. Sort by recent activity, creation time, or deadline. Administrators can also sort by creator. Missing times on older accounts or polls appear as **Not recorded**.
 
 Select multiple polls to open, close, or delete them together. Use **Change deadline** before reopening an expired poll. Deletion requires confirmation and removes the selected polls along with their options and votes.
 
