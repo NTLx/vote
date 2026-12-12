@@ -75,7 +75,6 @@ See the [release policy](项目需求与约束.md#71-正式发布与版本号) f
 - While a poll is open, its creator or an administrator can change its title, description, and option names, or add options. Renamed options keep their votes and voter order.
 - The creator or an administrator can independently set each existing option to **Court booked**, **Cancelled**, or a custom status of up to 10 Chinese characters or approximately 20 English characters. Non-empty statuses appear as badges beside their options. They do not affect vote counts or ballots and remain editable after the poll closes.
 - **View change history** is available to all visitors on each poll detail page. It records creation, title/description/option edits, option statuses, deadline changes, opening/closing, and each member's option-level votes, changes, and withdrawals. Each entry shows the actor, a description, and a Beijing-time timestamp; multiple changes in one submission are grouped together. Activity from before deployment is not backfilled.
-
 - Polls stay open through the selected date in Beijing time. Results stay visible after closing, and voting and detail edits stop. To reopen an expired poll, extend or clear its deadline. If someone closed it manually, a creator or administrator must also reopen it.
 
 ## Management
