@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS polls (
     is_open INTEGER NOT NULL DEFAULT 1 CHECK (is_open IN (0, 1)),
     creator_id TEXT REFERENCES voters(id),
     deadline TEXT,
+    activity_week_start TEXT,
     last_activity_at TEXT,
     created_at TEXT
 );

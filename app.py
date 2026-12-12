@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from i18n import ENGLISH, template_language
+from i18n import ENGLISH, language, template_language
 
 app = Flask(__name__)
 app.config.update(
@@ -97,6 +97,11 @@ def ensure_option_status_columns(db):
     if "status_text" not in columns:
         db.execute("ALTER TABLE options ADD COLUMN status_text TEXT NOT NULL DEFAULT ''")
 
+def ensure_activity_week_column(db):
+    columns = {row[1] for row in db.execute("PRAGMA table_info(polls)")}
+    if "activity_week_start" not in columns:
+        db.execute("ALTER TABLE polls ADD COLUMN activity_week_start TEXT")
+
 
 with closing(connect()) as initial_db:
     initial_db.execute("PRAGMA journal_mode = WAL")
@@ -104,6 +109,7 @@ with closing(connect()) as initial_db:
     with initial_db:
         initial_db.execute("BEGIN IMMEDIATE")
         ensure_option_status_columns(initial_db)
+        ensure_activity_week_column(initial_db)
         columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(voters)")}
         if "password_hash" not in columns:
             initial_db.execute("ALTER TABLE voters ADD COLUMN password_hash TEXT")
@@ -287,6 +293,78 @@ def poll_today():
     return datetime.now(POLL_TIMEZONE).date().isoformat()
 
 
+def poll_week_start():
+    today = datetime.now(POLL_TIMEZONE).date()
+    return (today - timedelta(days=today.weekday())).isoformat()
+
+
+def activity_week_range(week_start, english=False):
+    start = date.fromisoformat(week_start)
+    end = start + timedelta(days=6)
+    if english:
+        months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        start_label = f"{months[start.month - 1]} {start.day}"
+        end_label = f"{months[end.month - 1]} {end.day}"
+        if start.year != end.year:
+            start_label += f", {start.year}"
+            end_label += f", {end.year}"
+        separator = " – "
+    else:
+        start_label = f"{start.month}月{start.day}日"
+        end_label = f"{end.month}月{end.day}日"
+        if start.year != end.year:
+            start_label += f"（{start.year}）"
+            end_label += f"（{end.year}）"
+        separator = "—"
+    return f"{start_label}{separator}{end_label}"
+
+
+def group_public_polls(polls, selected_poll_id=None):
+    current_week = poll_week_start()
+    next_week = (date.fromisoformat(current_week) + timedelta(days=7)).isoformat()
+    current, future, unassigned, past = [], {}, [], {}
+    for poll in polls:
+        week = poll["activity_week_start"]
+        if week is None:
+            unassigned.append(poll)
+        elif week == current_week:
+            current.append(poll)
+        elif week > current_week:
+            future.setdefault(week, []).append(poll)
+        else:
+            past.setdefault(week, []).append(poll)
+
+    def week_group(week, items):
+        return {
+            "kind": "week",
+            "label_key": "本周" if week == current_week else "下周" if week == next_week else None,
+            "date_range": activity_week_range(week, english=language() == "en"),
+            "polls": items,
+        }
+
+    groups = []
+    if current:
+        groups.append(week_group(current_week, current))
+    for week in sorted(future):
+        groups.append(week_group(week, future[week]))
+    if unassigned:
+        groups.append({"kind": "unassigned", "label_key": "未设置活动周", "date_range": None, "polls": unassigned})
+    if past:
+        archive_weeks = [
+            {"date_range": activity_week_range(week, english=language() == "en"), "polls": past[week]}
+            for week in sorted(past, reverse=True)
+        ]
+        groups.append({
+            "kind": "archive", "weeks": archive_weeks,
+            "count": sum(len(week["polls"]) for week in archive_weeks),
+            "contains_selected": selected_poll_id is not None and any(
+                poll["id"] == selected_poll_id
+                for week in archive_weeks for poll in week["polls"]
+            ),
+        })
+    return groups
+
+
 def poll_with_status(db, poll_id):
     if poll_id > 2**63 - 1:
         abort(404)
@@ -299,11 +377,26 @@ def poll_with_status(db, poll_id):
     return poll
 
 
-def list_public_polls(db, scope=None, voter_id=None, admin_active=False):
+def list_public_polls(db, scope=None, voter_id=None, admin_active=False, activity_week_priority=False):
     matches_scope = POLL_SCOPES.get(scope, "1")
+    order = POLL_ACTIVITY_ORDER
+    params = {"today": poll_today(), "voter_id": voter_id, "admin_active": admin_active}
+    if activity_week_priority:
+        params["week_start"] = poll_week_start()
+        order = f"""
+            CASE
+                WHEN p.activity_week_start = :week_start THEN 0
+                WHEN p.activity_week_start > :week_start THEN 1
+                WHEN p.activity_week_start IS NULL THEN 2
+                ELSE 3
+            END,
+            CASE WHEN p.activity_week_start > :week_start THEN p.activity_week_start END ASC,
+            CASE WHEN p.activity_week_start < :week_start THEN p.activity_week_start END DESC,
+            {POLL_ACTIVITY_ORDER}
+        """
     return db.execute(
-        f"SELECT p.*, {POLL_STATUS}, {matches_scope} AS matches_scope FROM polls AS p ORDER BY {POLL_ACTIVITY_ORDER}",
-        {"today": poll_today(), "voter_id": voter_id, "admin_active": admin_active},
+        f"SELECT p.*, {POLL_STATUS}, {matches_scope} AS matches_scope FROM polls AS p ORDER BY {order}",
+        params,
     ).fetchall()
 
 
@@ -354,7 +447,7 @@ def index(poll_id=None):
     show_poll_scopes = voter is not None or admin_active
     scope = request.args.get("scope") if show_poll_scopes else None
     scope = scope if scope in POLL_SCOPES else None
-    polls = list_public_polls(db, scope, voter_id, admin_active)
+    polls = list_public_polls(db, scope, voter_id, admin_active, activity_week_priority=True)
     if poll_id is None:
         poll = polls[0] if polls else None
     else:
@@ -390,8 +483,10 @@ def index(poll_id=None):
     max_vote_count = max((len(option["names"]) for option in options.values()), default=0)
     share_url = url_for("index", poll_id=poll_id, _external=not PUBLIC_ORIGIN)
     share_image_url = url_for("static", filename="vote-share.png", _external=not PUBLIC_ORIGIN)
+    visible_polls = [item for item in polls if item["matches_scope"]]
+    poll_groups = group_public_polls(visible_polls, poll["id"] if poll else None)
     return render_template(
-        "index.html", polls=[item for item in polls if item["matches_scope"]], poll=poll,
+        "index.html", polls=visible_polls, poll_groups=poll_groups, poll=poll,
         scope=scope, show_poll_scopes=show_poll_scopes, list_poll_id=poll_id, options=list(options.values()),
         voter=voter, participants=len(participants), max_vote_count=max_vote_count,
         admin_active=admin_active, can_create=admin_active or (voter and voter["registered"]),
@@ -916,15 +1011,24 @@ def poll_form():
         "mode": request.form.get("mode", ""),
         "options": request.form.get("options", ""),
         "deadline": request.form.get("deadline", ""),
+        "activity_week": request.form.get("activity_week", "").strip(),
     }
 
 
 def parse_date(value):
-    if value == "":
+    if value in ("", None):
         return None
-    if value is None or len(value) != 10 or date.fromisoformat(value).isoformat() != value:
+    if len(value) != 10 or date.fromisoformat(value).isoformat() != value:
         raise ValueError("Invalid date")
     return value
+
+
+def normalize_activity_week(value):
+    selected = parse_date(value)
+    if selected is None:
+        return None
+    selected_date = date.fromisoformat(selected)
+    return (selected_date - timedelta(days=selected_date.weekday())).isoformat()
 
 
 def option_lines(text):
@@ -974,6 +1078,10 @@ def create_poll():
         deadline = parse_date(form["deadline"])
     except ValueError:
         error = "请输入有效的截止日期。"
+    try:
+        activity_week_start = normalize_activity_week(form["activity_week"])
+    except ValueError:
+        error = "活动周日期无效。"
     if error:
         flash(error, "error")
         return render_template("poll_editor.html", form=form, poll=None, source=source), 422
@@ -992,9 +1100,9 @@ def create_poll():
             """
         ).fetchone()["last_id"]
         db.execute(
-            "INSERT INTO polls (id, title, description, mode, creator_id, deadline, created_at) "
-            f"VALUES (?, ?, ?, ?, ?, ?, {SQL_NOW})",
-            (poll_id, form["title"], form["description"], form["mode"], creator_id, deadline),
+            "INSERT INTO polls (id, title, description, mode, creator_id, deadline, activity_week_start, created_at) "
+            f"VALUES (?, ?, ?, ?, ?, ?, ?, {SQL_NOW})",
+            (poll_id, form["title"], form["description"], form["mode"], creator_id, deadline, activity_week_start),
         )
         db.executemany(
             "INSERT INTO options (poll_id, label) VALUES (?, ?)",
@@ -1002,17 +1110,19 @@ def create_poll():
         )
         mode_zh = "单选" if form["mode"] == "single" else "多选"
         mode_en = "Single choice" if form["mode"] == "single" else "Multiple choice"
+        activity_week_zh = activity_week_range(activity_week_start) if activity_week_start else "未设置"
+        activity_week_en = activity_week_range(activity_week_start, english=True) if activity_week_start else "Not set"
         description = (
             f"创建投票「{form['title']}」；投票方式：{mode_zh}；"
             f"说明：{form['description'] or '（空）'}；"
             f"选项：{'、'.join(f'「{label}」' for label in labels)}；"
-            f"截止日期：{deadline or '未设置'}"
+            f"截止日期：{deadline or '未设置'}；活动周：{activity_week_zh}"
         )
         description_en = (
             f"Created poll “{form['title']}”; voting method: {mode_en}; "
             f"description: {form['description'] or '(empty)'}; "
             f"options: {', '.join(f'“{label}”' for label in labels)}; "
-            f"deadline: {deadline or 'Not set'}"
+            f"deadline: {deadline or 'Not set'}; activity week: {activity_week_en}"
         )
         log_poll_activity(db, poll_id, voter, "created", description, description_en)
         mark_polls_active(db, (poll_id,))
@@ -1036,18 +1146,32 @@ def edit_poll(poll_id):
         ).fetchall()
         if not poll["accepting_votes"]:
             if request.method == "POST":
-                abort(403, "已结束的投票只能调整截止日期。")
+                abort(403, "已结束的投票只能调整活动周与截止日期。")
             return render_template("poll_editor.html", poll=poll, options=options, source=source)
         if request.method == "GET":
             return render_template("poll_editor.html", poll=poll, form=poll, options=options, source=source)
 
         form = poll_form()
+        # Preserve the existing assignment when a pre-deployment or third-party form
+        # does not yet submit this field. An explicit empty value still clears it.
+        if "activity_week" not in request.form:
+            form["activity_week"] = poll["activity_week_start"] or ""
         labels = [request.form.get(f"option_{option['id']}", "").strip() for option in options]
         new_labels = option_lines(form["options"])
         error = poll_form_error(form, labels + new_labels)
+        try:
+            activity_week_start = normalize_activity_week(form["activity_week"])
+        except ValueError:
+            error = "活动周日期无效。"
         if error:
             flash(error, "error")
-            options = [{"id": option["id"], "label": label} for option, label in zip(options, labels)]
+            options = [
+                {
+                    "id": option["id"], "label": label,
+                    "status_type": option["status_type"], "status_text": option["status_text"],
+                }
+                for option, label in zip(options, labels)
+            ]
             return render_template("poll_editor.html", poll=poll, form=form, options=options, source=source), 422
 
         changes_zh = []
@@ -1062,6 +1186,13 @@ def edit_poll(poll_id):
             changes_en.append(
                 f"Description: “{poll['description'] or '(empty)'}” → “{form['description'] or '(empty)'}”"
             )
+        if poll["activity_week_start"] != activity_week_start:
+            old_week_zh = activity_week_range(poll["activity_week_start"]) if poll["activity_week_start"] else "未设置"
+            new_week_zh = activity_week_range(activity_week_start) if activity_week_start else "未设置"
+            old_week_en = activity_week_range(poll["activity_week_start"], english=True) if poll["activity_week_start"] else "Not set"
+            new_week_en = activity_week_range(activity_week_start, english=True) if activity_week_start else "Not set"
+            changes_zh.append(f"活动周：{old_week_zh} → {new_week_zh}")
+            changes_en.append(f"Activity week: {old_week_en} → {new_week_en}")
         for option, label in zip(options, labels):
             if option["label"] != label:
                 changes_zh.append(f"选项名称：「{option['label']}」→「{label}」")
@@ -1071,8 +1202,8 @@ def edit_poll(poll_id):
             changes_en.append(f"Added options: {', '.join(f'“{label}”' for label in new_labels)}")
 
         db.execute(
-            "UPDATE polls SET title = ?, description = ? WHERE id = ?",
-            (form["title"], form["description"], poll_id),
+            "UPDATE polls SET title = ?, description = ?, activity_week_start = ? WHERE id = ?",
+            (form["title"], form["description"], activity_week_start, poll_id),
         )
         # Existing ballots reference the option ID, so renaming never changes the selections.
         db.executemany(
@@ -1090,6 +1221,82 @@ def edit_poll(poll_id):
             )
     flash("投票详情已更新。")
     return redirect(url_for("admin") if source else url_for("index", poll_id=poll_id), code=303)
+
+@app.post("/polls/<int:poll_id>/activity-week")
+def update_activity_week(poll_id):
+    source = "dashboard" if request.args.get("source") == "dashboard" else None
+    db = database()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        poll = poll_with_status(db, poll_id)
+        voter = current_voter()
+        if not can_edit_poll(poll, voter):
+            abort(403, "只有投票创建人或管理员可以编辑此投票。")
+        try:
+            activity_week_start = normalize_activity_week(request.form.get("activity_week", "").strip())
+        except ValueError:
+            abort(400, "活动周日期无效。")
+        if poll["activity_week_start"] != activity_week_start:
+            old_week_zh = activity_week_range(poll["activity_week_start"]) if poll["activity_week_start"] else "未设置"
+            new_week_zh = activity_week_range(activity_week_start) if activity_week_start else "未设置"
+            old_week_en = activity_week_range(poll["activity_week_start"], english=True) if poll["activity_week_start"] else "Not set"
+            new_week_en = activity_week_range(activity_week_start, english=True) if activity_week_start else "Not set"
+            db.execute("UPDATE polls SET activity_week_start = ? WHERE id = ?", (activity_week_start, poll_id))
+            log_poll_activity(db, poll_id, voter, "edited",
+                f"活动周：{old_week_zh} → {new_week_zh}",
+                f"Activity week: {old_week_en} → {new_week_en}")
+    flash("活动周已更新。")
+    return redirect(url_for("edit_poll", poll_id=poll_id, source=source), code=303)
+
+
+@app.route("/polls/<int:poll_id>/options/<int:option_id>/delete", methods=["GET", "POST"])
+def delete_poll_option(poll_id, option_id):
+    if option_id > 2**63 - 1:
+        abort(404)
+    source = "dashboard" if request.args.get("source") == "dashboard" else None
+    db = database()
+    with db:
+        if request.method == "POST":
+            db.execute("BEGIN IMMEDIATE")
+        poll = poll_with_status(db, poll_id)
+        voter = current_voter()
+        if not can_edit_poll(poll, voter):
+            abort(403, "只有投票创建人或管理员可以编辑此投票。")
+        if not poll["accepting_votes"]:
+            abort(403, "已结束的投票不能删除选项。")
+        option = db.execute("SELECT id, label FROM options WHERE id = ? AND poll_id = ?", (option_id, poll_id)).fetchone()
+        if option is None:
+            abort(404)
+        option_count = db.execute("SELECT COUNT(*) FROM options WHERE poll_id = ?", (poll_id,)).fetchone()[0]
+        vote_count = db.execute("SELECT COUNT(*) FROM selections WHERE option_id = ?", (option_id,)).fetchone()[0]
+        if request.method == "GET":
+            return render_template("confirm_delete_option.html", poll=poll, option=option,
+                vote_count=vote_count, can_delete=option_count > 2, confirmation_stale=False, source=source)
+        if request.form.get("confirm") != "delete":
+            abort(400, "选项删除确认无效。")
+        if option_count <= 2:
+            return render_template("confirm_delete_option.html", poll=poll, option=option,
+                vote_count=vote_count, can_delete=False, confirmation_stale=True, source=source), 409
+        expected_vote_count = request.form.get("expected_vote_count", "")
+        expected_option_label = request.form.get("expected_option_label", "")
+        if (
+            not expected_vote_count.isascii()
+            or not expected_vote_count.isdecimal()
+            or len(expected_vote_count) > 19
+        ):
+            abort(400, "选项删除确认无效。")
+        if int(expected_vote_count) != vote_count or expected_option_label != option["label"]:
+            return render_template("confirm_delete_option.html", poll=poll, option=option,
+                vote_count=vote_count, can_delete=True, confirmation_stale=True, source=source), 409
+        db.execute("DELETE FROM selections WHERE option_id = ?", (option_id,))
+        db.execute("DELETE FROM options WHERE id = ? AND poll_id = ?", (option_id, poll_id))
+        log_poll_activity(db, poll_id, voter, "edited",
+            f"删除选项「{option['label']}」，同步移除 {vote_count} 张选票",
+            f"Removed option “{option['label']}” and {vote_count} associated vote(s)")
+    flash({"message": "选项「{option}」已删除，并同步移除 {count} 张选票。",
+           "values": {"option": option["label"], "count": vote_count}})
+    return redirect(url_for("edit_poll", poll_id=poll_id, source=source), code=303)
+
 
 @app.post("/polls/<int:poll_id>/option-statuses")
 def update_option_statuses(poll_id):

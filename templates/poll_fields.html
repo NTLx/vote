@@ -5,14 +5,27 @@
 <label>{{ t('说明') }} <span class="muted small">{{ t('可选') }}</span>
     <textarea name="description" rows="3" maxlength="1200">{{ form.description if form else '' }}</textarea>
 </label>
+<label>{{ t('活动周') }}
+    <span class="muted small field-help">{{ t('选择该周任意一天，系统会按周一至周日分组；留空表示未设置。') }}</span>
+    <input type="date" name="activity_week"
+           value="{{ form.activity_week if form and form.activity_week is defined else (poll.activity_week_start if poll else '') }}">
+</label>
 {% if poll %}
 <fieldset class="stack">
     <legend>{{ t('已有选项') }}</legend>
     <p class="muted small">{{ t('修改选项名称会保留原有选票和排序。') }}</p>
     {% for option in options %}
-    <label>{{ t('选项 {number}', number=loop.index) }}
-        <input name="option_{{ option.id }}" value="{{ option.label }}" maxlength="100" required>
-    </label>
+    <div class="option-edit-row">
+        <label>{{ t('选项 {number}', number=loop.index) }}
+            <input name="option_{{ option.id }}" value="{{ option.label }}" maxlength="100" required>
+        </label>
+        {% if options | length > 2 %}
+        <a class="button danger option-delete-link"
+           href="{{ url_for('delete_poll_option', poll_id=poll.id, option_id=option.id, source=source) }}">{{ t('删除选项') }}</a>
+        {% else %}
+        <span class="muted small option-delete-note">{{ t('至少保留两个选项。') }}</span>
+        {% endif %}
+    </div>
     {% endfor %}
 </fieldset>
 {% else %}

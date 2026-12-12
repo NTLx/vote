@@ -3,6 +3,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 
 TEST_ROOT = tempfile.TemporaryDirectory(prefix="vote-pwa-tests-")
@@ -530,6 +531,262 @@ class OptionStatusRoutesTest(unittest.TestCase):
                 db.execute("SELECT id, label, status_type, status_text FROM options").fetchone(),
                 (7, "Legacy option", "", ""),
             )
+
+
+    def test_activity_week_date_is_normalized_to_monday(self):
+        self.assertEqual(vote_app.normalize_activity_week("2026-12-13"), "2026-12-07")
+        self.assertIsNone(vote_app.normalize_activity_week(""))
+        self.assertEqual(date.fromisoformat(vote_app.poll_week_start()).weekday(), 0)
+        with self.assertRaises(ValueError):
+            vote_app.normalize_activity_week("2026-02-30")
+
+    def test_legacy_polls_table_migration_preserves_existing_rows(self):
+        with sqlite3.connect(":memory:") as db:
+            db.execute("CREATE TABLE polls (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+            db.execute("INSERT INTO polls (id, title) VALUES (7, 'Legacy poll')")
+            vote_app.ensure_activity_week_column(db)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(polls)")}
+            self.assertIn("activity_week_start", columns)
+            self.assertEqual(db.execute("SELECT id, title, activity_week_start FROM polls").fetchone(), (7, "Legacy poll", None))
+
+    def test_create_poll_saves_normalized_activity_week_and_bilingual_history(self):
+        self.authenticate()
+        current = date.fromisoformat(vote_app.poll_week_start())
+        response = self.client.post("/polls/new", data={
+            "csrf": "test-csrf", "title": "Weekend badminton", "description": "",
+            "mode": "multiple", "options": "Court D\nCourt E", "deadline": "",
+            "activity_week": (current + timedelta(days=4)).isoformat(),
+        })
+        self.assertEqual(response.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT activity_week_start FROM polls WHERE id = 2").fetchone()[0], current.isoformat())
+            event = db.execute("SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 2").fetchone()
+        self.assertEqual(event[0], "created")
+        self.assertIn("活动周", event[1])
+        self.assertIn("activity week:", event[2])
+
+    def test_invalid_activity_week_does_not_create_poll(self):
+        self.authenticate()
+        response = self.client.post("/polls/new", data={
+            "csrf": "test-csrf", "title": "Invalid week", "description": "",
+            "mode": "single", "options": "Court D\nCourt E", "deadline": "",
+            "activity_week": "2026-02-30",
+        })
+        self.assertEqual(response.status_code, 422)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM polls").fetchone()[0], 1)
+
+    def test_open_poll_edit_updates_activity_week_in_same_history_entry(self):
+        self.authenticate()
+        current = date.fromisoformat(vote_app.poll_week_start())
+        response = self.client.post("/polls/1/edit", data={
+            "csrf": "test-csrf", "title": "Practice poll revised",
+            "description": "Bring indoor shoes", "mode": "multiple",
+            "option_10": "Court A", "option_11": "Court B", "option_12": "Court C",
+            "options": "", "deadline": "",
+            "activity_week": (current + timedelta(days=9)).isoformat(),
+        })
+        self.assertEqual(response.status_code, 303)
+        expected_week = (current + timedelta(days=7)).isoformat()
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT activity_week_start FROM polls WHERE id = 1").fetchone()[0], expected_week)
+            events = db.execute("SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 1").fetchall()
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0][0], "edited")
+        self.assertIn("活动周", events[0][1])
+        self.assertIn("Activity week", events[0][2])
+        self.assertIn("Practice poll revised", events[0][1])
+
+    def test_open_poll_edit_without_activity_week_field_preserves_existing_assignment(self):
+        current = date.fromisoformat(vote_app.poll_week_start())
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.execute("UPDATE polls SET activity_week_start = ? WHERE id = 1", (current.isoformat(),))
+        self.authenticate()
+        response = self.client.post("/polls/1/edit", data={
+            "csrf": "test-csrf", "title": "Practice poll", "description": "",
+            "mode": "multiple", "option_10": "Court A", "option_11": "Court B",
+            "option_12": "Court C", "options": "", "deadline": "",
+        })
+        self.assertEqual(response.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT activity_week_start FROM polls WHERE id = 1").fetchone()[0], current.isoformat())
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM poll_activity WHERE poll_id = 1").fetchone()[0], 0)
+
+    def test_invalid_activity_week_edit_preserves_option_status_values(self):
+        self.authenticate()
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.execute("UPDATE options SET status_type = 'confirmed' WHERE id = 10")
+            db.execute("UPDATE options SET status_type = 'custom', status_text = 'Indoor court' WHERE id = 11")
+        response = self.client.post("/polls/1/edit", data={
+            "csrf": "test-csrf", "title": "Practice poll", "description": "",
+            "mode": "multiple", "option_10": "Court A", "option_11": "Court B",
+            "option_12": "Court C", "options": "", "deadline": "",
+            "activity_week": "2026-02-30",
+        })
+        self.assertEqual(response.status_code, 422)
+        html = response.get_data(as_text=True)
+        self.assertIn('<option value="confirmed" selected', html)
+        self.assertIn('name="custom_status_11"', html)
+        self.assertIn('value="Indoor court"', html)
+
+    def test_closed_poll_activity_week_can_be_changed_without_reopening(self):
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.execute("UPDATE polls SET is_open = 0 WHERE id = 1")
+        self.authenticate()
+        editor = self.client.get("/polls/1/edit")
+        self.assertEqual(editor.status_code, 200)
+        self.assertIn("activity-week-form", editor.get_data(as_text=True))
+        current = date.fromisoformat(vote_app.poll_week_start())
+        response = self.client.post("/polls/1/activity-week", data={
+            "csrf": "test-csrf", "activity_week": (current - timedelta(days=2)).isoformat(),
+        })
+        self.assertEqual(response.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            poll = db.execute("SELECT activity_week_start, is_open FROM polls WHERE id = 1").fetchone()
+            event_count = db.execute("SELECT COUNT(*) FROM poll_activity WHERE poll_id = 1").fetchone()[0]
+        self.assertEqual(poll, ((current - timedelta(days=7)).isoformat(), 0))
+        self.assertEqual(event_count, 1)
+
+    def test_homepage_groups_weeks_and_keeps_archive_collapsed(self):
+        current = date.fromisoformat(vote_app.poll_week_start())
+        weeks = {1: current.isoformat(), 2: (current + timedelta(days=7)).isoformat(),
+                 3: (current + timedelta(days=14)).isoformat(), 4: None,
+                 5: (current - timedelta(days=7)).isoformat(), 6: (current - timedelta(days=14)).isoformat()}
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            for poll_id, week in weeks.items():
+                if poll_id == 1:
+                    db.execute("UPDATE polls SET activity_week_start = ? WHERE id = 1", (week,))
+                else:
+                    db.execute("""INSERT INTO polls
+                        (id, title, description, mode, is_open, creator_id, deadline,
+                         activity_week_start, last_activity_at, created_at)
+                        VALUES (?, ?, '', 'multiple', 1, 'creator', NULL, ?,
+                                '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')""",
+                        (poll_id, f"Poll {poll_id}", week))
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.row_factory = sqlite3.Row
+            priority = [row["id"] for row in vote_app.list_public_polls(db, activity_week_priority=True)]
+            original = [row["id"] for row in vote_app.list_public_polls(db)]
+        self.assertEqual(priority, [1, 2, 3, 4, 5, 6])
+        self.assertEqual(original, [6, 5, 4, 3, 2, 1])
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn('href="/polls/1" aria-current="page"', html)
+        for label in ("本周", "下周", "未设置活动周", "历史接龙"):
+            self.assertIn(label, html)
+        positions = [html.index(f'href="/polls/{poll_id}"') for poll_id in range(1, 7)]
+        self.assertEqual(positions, sorted(positions))
+        archive = html.split('<details class="poll-archive"', 1)[1].split(">", 1)[0]
+        self.assertNotIn("open", archive)
+        historical = self.client.get("/polls/6").get_data(as_text=True)
+        self.assertIn('href="/polls/6" aria-current="page"', historical)
+        archive = historical.split('<details class="poll-archive"', 1)[1].split(">", 1)[0]
+        self.assertIn("open", archive)
+        self.client.set_cookie("vote_language", "en")
+        english = self.client.get("/").get_data(as_text=True)
+        for label in ("This week", "Next week", "No activity week", "Past sign-ups"):
+            self.assertIn(label, english)
+
+    def test_option_deletion_requires_confirmation_and_preserves_audit_history(self):
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.execute("DELETE FROM selections WHERE option_id = 10")
+            db.execute("INSERT INTO selections (option_id, voter_id) VALUES (11, 'creator')")
+        self.authenticate("stranger")
+        vote = self.client.post("/polls/1/vote", data="csrf=test-csrf&option=10",
+                                content_type="application/x-www-form-urlencoded")
+        self.assertEqual(vote.status_code, 303)
+        self.authenticate()
+        editor = self.client.get("/polls/1/edit").get_data(as_text=True)
+        self.assertIn("/polls/1/options/10/delete", editor)
+        confirmation = self.client.get("/polls/1/options/10/delete")
+        self.assertEqual(confirmation.status_code, 200)
+        html = confirmation.get_data(as_text=True)
+        self.assertIn("1 张选票", html)
+        self.assertIn('name="expected_vote_count" value="1"', html)
+        self.assertIn("Court A", html)
+        self.assertIn("此操作不可撤销", html)
+        response = self.client.post("/polls/1/options/10/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "1", "expected_option_label": "Court A",
+        })
+        self.assertEqual(response.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT id FROM options WHERE poll_id = 1 ORDER BY id").fetchall(), [(11,), (12,)])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 10").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 11 AND voter_id = 'creator'").fetchone()[0], 1)
+            events = db.execute("SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 1 ORDER BY id").fetchall()
+        self.assertEqual([event[0] for event in events], ["vote", "edited"])
+        self.assertIn("Court A", events[0][1])
+        self.assertIn("删除选项", events[1][1])
+        self.assertIn("1 张选票", events[1][1])
+        self.assertIn("Removed option", events[1][2])
+        zh_history = self.client.get("/polls/1/history").get_data(as_text=True)
+        self.assertIn("Court A", zh_history)
+        self.assertIn("删除选项", zh_history)
+        self.client.set_cookie("vote_language", "en")
+        en_history = self.client.get("/polls/1/history").get_data(as_text=True)
+        self.assertIn("Removed option", en_history)
+        public_poll = self.client.get("/polls/1").get_data(as_text=True)
+        self.assertNotIn("Court A", public_poll)
+        self.assertIn("Court B", public_poll)
+
+    def test_option_deletion_rechecks_vote_count_and_option_label_before_commit(self):
+        self.authenticate()
+        self.assertEqual(self.client.get("/polls/1/options/10/delete").status_code, 200)
+        invalid_count = self.client.post("/polls/1/options/10/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "9" * 20, "expected_option_label": "Court A",
+        })
+        self.assertEqual(invalid_count.status_code, 400)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.execute("INSERT INTO selections (option_id, voter_id) VALUES (10, 'creator')")
+        stale = self.client.post("/polls/1/options/10/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "1", "expected_option_label": "Court A",
+        })
+        self.assertEqual(stale.status_code, 409)
+        self.assertIn("2 张选票", stale.get_data(as_text=True))
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 10").fetchone()[0], 2)
+            db.execute("UPDATE options SET label = 'Court A revised' WHERE id = 10")
+        renamed_stale = self.client.post("/polls/1/options/10/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "2", "expected_option_label": "Court A",
+        })
+        self.assertEqual(renamed_stale.status_code, 409)
+        self.assertIn("Court A revised", renamed_stale.get_data(as_text=True))
+        confirmed = self.client.post("/polls/1/options/10/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "2", "expected_option_label": "Court A revised",
+        })
+        self.assertEqual(confirmed.status_code, 303)
+
+    def test_option_deletion_never_removes_the_last_two_options(self):
+        self.authenticate()
+        response = self.client.post("/polls/1/options/10/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "1", "expected_option_label": "Court A",
+        })
+        self.assertEqual(response.status_code, 303)
+        blocked = self.client.get("/polls/1/options/11/delete")
+        self.assertEqual(blocked.status_code, 200)
+        self.assertIn("至少保留两个选项", blocked.get_data(as_text=True))
+        rejected = self.client.post("/polls/1/options/11/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "0", "expected_option_label": "Court B",
+        })
+        self.assertEqual(rejected.status_code, 409)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM options WHERE poll_id = 1").fetchone()[0], 2)
+
+    def test_option_deletion_checks_owner_open_state_and_option_poll_pair(self):
+        self.authenticate("stranger")
+        self.assertEqual(self.client.get("/polls/1/options/10/delete").status_code, 403)
+        self.authenticate()
+        self.assertEqual(self.client.get("/polls/1/options/999/delete").status_code, 404)
+        self.assertEqual(self.client.get("/polls/1/options/9223372036854775808/delete").status_code, 404)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.execute("UPDATE polls SET is_open = 0 WHERE id = 1")
+        self.assertEqual(self.client.get("/polls/1/options/10/delete").status_code, 403)
 
 
 if __name__ == "__main__":

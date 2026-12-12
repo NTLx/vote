@@ -1,5 +1,17 @@
 {% extends "base.html" %}
 {% from "poll_scope_buttons.html" import poll_scope_buttons with context %}
+{% macro poll_links(items, selected_poll_id, scope) %}
+<ul>
+    {% for item in items %}
+    <li>
+        <a href="{{ url_for('index', poll_id=item.id, scope=scope) }}" {% if item.id == selected_poll_id %}aria-current="page"{% endif %}>
+            <span>{{ item.title }}</span>
+            <small>{{ t('投票中' if item.accepting_votes else ('已截止' if item.deadline_passed else '已结束')) }}</small>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
 {% set custom_title = poll.title if poll else none %}
 {% block head %}
     {% set site_name = tr('一起投票') %}
@@ -42,7 +54,7 @@
                 {% if poll.description %}<p class="description">{{ poll.description }}</p>{% endif %}
                 <div class="heading-actions ballot-actions">
                     <a class="button quiet" href="{{ url_for('poll_history', poll_id=poll.id) }}">{{ t('查看修改记录') }}</a>
-                    {% if can_edit %}<a class="button secondary-button edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票' if poll.accepting_votes else '调整截止日期') }}</a>{% endif %}
+                    {% if can_edit %}<a class="button secondary-button edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票' if poll.accepting_votes else '调整活动周与截止日期') }}</a>{% endif %}
                 </div>
             </header>
 
@@ -155,16 +167,25 @@
             </div>
             {% endif %}
             {% if polls %}
-            <ul>
-                {% for item in polls %}
-                <li>
-                    <a href="{{ url_for('index', poll_id=item.id, scope=scope) }}" {% if item.id == poll.id %}aria-current="page"{% endif %}>
-                        <span>{{ item.title }}</span>
-                        <small>{{ t('投票中' if item.accepting_votes else ('已截止' if item.deadline_passed else '已结束')) }}</small>
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
+            {% for group in poll_groups %}
+                {% if group.kind == 'archive' %}
+                <details class="poll-archive" {% if group.contains_selected %}open{% endif %}>
+                    <summary><span>{{ t('历史接龙') }}</span><small>{{ t('共 {count} 项', count=group.count) }}</small></summary>
+                    {% for week in group.weeks %}
+                    <section class="poll-list-group archived-week">
+                        <h3 class="poll-list-group-title">{{ week.date_range }}</h3>
+                        {{ poll_links(week.polls, poll.id if poll else none, scope) }}
+                    </section>
+                    {% endfor %}
+                </details>
+                {% else %}
+                <section class="poll-list-group">
+                    <h3 class="poll-list-group-title">{{ t(group.label_key) if group.label_key else group.date_range }}</h3>
+                    {% if group.label_key and group.date_range %}<p class="poll-list-group-range">{{ group.date_range }}</p>{% endif %}
+                    {{ poll_links(group.polls, poll.id if poll else none, scope) }}
+                </section>
+                {% endif %}
+            {% endfor %}
             {% else %}
             <p class="muted">{{ t('没有符合筛选条件的投票。' if scope else '暂无投票') }}</p>
             {% endif %}

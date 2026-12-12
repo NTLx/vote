@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set heading = ('编辑投票' if poll.accepting_votes else '调整截止日期') if poll else '创建投票' %}
+{% set heading = ('编辑投票' if poll.accepting_votes else '调整活动周与截止日期') if poll else '创建投票' %}
 {% set page_title = heading %}
 {% set management_panel = 'polls' if source else none %}
 {% block navigation %}{% if not source %}<a class="button quiet" href="{{ url_for('index', poll_id=poll.id if poll else none) }}">{{ t('返回投票') }}</a>{% endif %}{% endblock %}
@@ -12,6 +12,16 @@
     </form>
     {% endif %}
     {% if poll %}
+        {% if not poll.accepting_votes %}
+        <form method="post" action="{{ url_for('update_activity_week', poll_id=poll.id, source=source) }}" class="stack activity-week-form">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <label>{{ t('活动周') }}
+                <span class="muted small field-help">{{ t('选择该周任意一天，系统会按周一至周日分组；留空表示未设置。') }}</span>
+                <input type="date" name="activity_week" value="{{ poll.activity_week_start or '' }}">
+            </label>
+            <button class="button secondary-button" type="submit">{{ t('保存活动周') }}</button>
+        </form>
+        {% endif %}
         <form method="post" action="{{ url_for('update_option_statuses', poll_id=poll.id, source=source) }}" class="stack option-status-form">
             <input type="hidden" name="csrf" value="{{ csrf_token() }}">
             <fieldset class="stack option-status-list">
@@ -41,7 +51,7 @@
             <button class="button secondary-button" type="submit">{{ t('保存选项状态') }}</button>
         </form>
         {% if not poll.accepting_votes %}
-        <p class="muted deadline-note">{{ t('已结束的投票只能调整截止日期。') }}</p>
+        <p class="muted deadline-note">{{ t('已结束的投票只能调整活动周与截止日期。') }}</p>
         {% endif %}
         {% if not poll.is_open %}
         <p class="muted deadline-note">{{ t('此投票已手动关闭。修改截止日期后，仍需在管理界面重新开启。') }}</p>

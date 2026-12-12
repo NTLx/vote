@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Project website and user guide](https://ntlx.github.io/vote/) · [Project requirements (Chinese)](项目需求与约束.md)
 
-Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme. Every poll detail page includes **View change history**, which is public to all visitors. It records poll creation, content and status changes, and each member's option-level votes, vote changes, and withdrawals. Entries include the actor, a description, and a Beijing-time timestamp; changes submitted together are grouped into one entry. History starts when the feature is deployed; earlier activity is not backfilled. Deleting a poll permanently removes all of its history.
+Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme. The home page groups polls by activity week, putting the current week first and past weeks in a collapsed archive. While a poll is open, its creator or an administrator can delete an option after reviewing the affected vote count and confirming; only that option's current votes are removed, at least two options remain, and the deletion is recorded in public history. History starts when the feature is deployed; earlier activity is not backfilled. Deleting a poll permanently removes all of its history.
 
 ## PWA installation and offline use
 
@@ -14,7 +14,7 @@ Polls, accounts, voter lists for bill splitting, and management require the serv
 
 ## Return to the home page
 
-Select **Vote Together** next to the check mark in the upper-left corner of any app page, including poll details, account pages, management, Bill splitter, and Scoreboard. The home page opens the first poll in the default order. If the scoreboard is in full screen, select **Exit full screen** first, then select **Vote Together**.
+Select **Vote Together** next to the check mark in the upper-left corner of any app page, including poll details, account pages, management, Bill splitter, and Scoreboard. The home page opens the first poll in the activity-week grouping: this week, future weeks, unassigned polls, then the collapsed archive. If the scoreboard is in full screen, select **Exit full screen** first, then select **Vote Together**.
 
 ## Deploy with Docker Compose
 
@@ -72,10 +72,14 @@ See the [release policy](项目需求与约束.md#71-正式发布与版本号) f
 - Upgrades preserve nicknames and votes from before password-based sign-in. Existing nickname-only users can select **Set password** in the original browser while its cookie is still present. After setting a password, they can sign in on another device. A public nickname alone cannot recover an old voting identity if the cookie is gone.
 - Each option shows voter nicknames in the order votes were cast. The highest vote count sets the full length of the results bars. When updating a multiple-choice vote, choices you keep retain their position. New or reselected choices put your nickname at the end of their lists. Deselecting an option removes your nickname from that option only.
 - After signing in, select **Create poll** from the home page or **Manage polls**. Choose single or multiple choice, enter a title and 2–20 distinct options, and add a description or deadline if needed. Administrators can create polls directly and can vote after setting a public nickname.
-- While a poll is open, its creator or an administrator can change its title, description, and option names, or add options. Renamed options keep their votes and voter order.
+- While a poll is open, its creator or an administrator can change its title, description, and option names, add options, or delete an option. Deletion requires confirmation after showing the affected vote count; it removes only that option's votes and leaves at least two options. Renamed options keep their votes and voter order.
 - The creator or an administrator can independently set each existing option to **Court booked**, **Cancelled**, or a custom status of up to 10 Chinese characters or approximately 20 English characters. Non-empty statuses appear as badges beside their options. They do not affect vote counts or ballots and remain editable after the poll closes.
-- **View change history** is available to all visitors on each poll detail page. It records creation, title/description/option edits, option statuses, deadline changes, opening/closing, and each member's option-level votes, changes, and withdrawals. Each entry shows the actor, a description, and a Beijing-time timestamp; multiple changes in one submission are grouped together. Activity from before deployment is not backfilled.
+- **View change history** is available to all visitors on each poll detail page. It records creation, title/description/option edits and deletions, activity-week and option-status changes, deadline changes, opening/closing, and each member's option-level votes, changes, and withdrawals. Each entry shows the actor, a description, and a Beijing-time timestamp; multiple changes in one submission are grouped together. Activity from before deployment is not backfilled.
 - Polls stay open through the selected date in Beijing time. Results stay visible after closing, and voting and detail edits stop. To reopen an expired poll, extend or clear its deadline. If someone closed it manually, a creator or administrator must also reopen it.
+
+## Activity weeks and past sign-ups
+
+When creating or editing a poll, optionally set its **Activity week** by choosing any date in that week. The app normalizes it to Monday and groups the week Monday through Sunday. Leave it blank to keep the poll ungrouped. The home page shows this week first, upcoming weeks next, unassigned polls after them, and past weeks in a collapsed **Past sign-ups** archive. Archiving does not close or delete a poll, its votes, or its history. Existing polls are not backfilled and remain ungrouped until edited. You can still change the activity week after a poll closes.
 
 ## Management
 
