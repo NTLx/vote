@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Project website and user guide](https://ntlx.github.io/vote/) · [Project requirements (Chinese)](项目需求与约束.md)
 
-Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme.
+Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme. Each poll also has a change history showing content edits and each member's option-level votes, vote changes, and withdrawals. Deleting a poll permanently removes its history.
 
 ## PWA installation and offline use
 
@@ -73,6 +73,7 @@ See the [release policy](项目需求与约束.md#71-正式发布与版本号) f
 - Each option shows voter nicknames in the order votes were cast. The highest vote count sets the full length of the results bars. When updating a multiple-choice vote, choices you keep retain their position. New or reselected choices put your nickname at the end of their lists. Deselecting an option removes your nickname from that option only.
 - After signing in, select **Create poll** from the home page or **Manage polls**. Choose single or multiple choice, enter a title and 2–20 distinct options, and add a description or deadline if needed. Administrators can create polls directly and can vote after setting a public nickname.
 - While a poll is open, its creator or an administrator can change its title, description, and option names, or add options. Renamed options keep their votes and voter order.
+- The creator or an administrator can independently set each existing option to **Court booked**, **Cancelled**, or a custom status of up to 10 Chinese characters or approximately 20 English characters. Non-empty statuses appear as badges beside their options. They do not affect vote counts or ballots and remain editable after the poll closes.
 - Polls stay open through the selected date in Beijing time. Results stay visible after closing, and voting and detail edits stop. To reopen an expired poll, extend or clear its deadline. If someone closed it manually, a creator or administrator must also reopen it.
 
 ## Management

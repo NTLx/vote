@@ -40,7 +40,10 @@
                 </div>
                 <h1>{{ poll.title }}</h1>
                 {% if poll.description %}<p class="description">{{ poll.description }}</p>{% endif %}
-                {% if can_edit %}<a class="button secondary-button edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票' if poll.accepting_votes else '调整截止日期') }}</a>{% endif %}
+                <div class="heading-actions ballot-actions">
+                    <a class="button quiet" href="{{ url_for('poll_history', poll_id=poll.id) }}">{{ t('查看修改记录') }}</a>
+                    {% if can_edit %}<a class="button secondary-button edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票' if poll.accepting_votes else '调整截止日期') }}</a>{% endif %}
+                </div>
             </header>
 
             <form method="post" action="{{ url_for('vote', poll_id=poll.id) }}">
@@ -59,6 +62,13 @@
                                     {{ 'checked' if option.selected else '' }} {{ 'disabled' if not can_vote else '' }}>
                                 {% endif %}
                                 <span class="option-title">{{ option.label }}</span>
+                                {% if option.status_type %}
+                                <span class="option-status-badge status-{{ option.status_type }}">
+                                    {% if option.status_type == 'confirmed' %}{{ t('已订场') }}
+                                    {% elif option.status_type == 'cancelled' %}{{ t('已取消') }}
+                                    {% else %}{{ option.status_text }}{% endif %}
+                                </span>
+                                {% endif %}
                                 <span class="option-count">{{ t('{count} 票', count=option.names | length) }}</span>
                             </label>
                             <progress class="option-meter"

@@ -271,6 +271,33 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .option-label input { margin: 0; inline-size: 20px; block-size: 20px; flex: none; accent-color: var(--accent); }
 .option-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 .option-count { color: var(--muted); flex: none; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.option-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    max-width: 40%;
+    padding: 3px 9px;
+    border: 1px solid var(--notice-line);
+    border-radius: 999px;
+    background: var(--gold-wash);
+    color: var(--gold-strong);
+    font-size: .76rem;
+    font-weight: 700;
+    line-height: 1.45;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.option-status-badge.status-confirmed {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+.option-status-badge.status-cancelled {
+    border-color: var(--error-line);
+    background: var(--error-bg);
+    color: var(--error-ink);
+}
 .option-meter {
     display: block;
     width: calc(100% - 28px);
@@ -512,6 +539,31 @@ legend small, .muted { color: var(--muted); font-weight: 400; }
 .editor { max-width: 640px; margin-inline: auto; }
 .editor fieldset.stack { margin: 0; }
 .editor fieldset legend { margin-bottom: 0; }
+.option-status-form {
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+.option-status-list { gap: 10px; }
+.option-status-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(7.5rem, .72fr) minmax(10rem, 1fr);
+    align-items: end;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line-subtle);
+    border-radius: 14px;
+    background: var(--option);
+}
+.option-status-name {
+    align-self: center;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.option-status-row label { min-width: 0; font-size: .875rem; }
+.option-status-row :is(input, select) { min-width: 0; }
+@media (max-width: 560px) {
+    .option-status-row { grid-template-columns: minmax(0, 1fr); }
+}
 #aa-copy-text[hidden] { display: none; }
 .layout:has(#split-form) {
     grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
@@ -711,3 +763,39 @@ h1 {
     margin-inline: auto;
 }
 .offline-card .heading-actions { flex-wrap: wrap; }
+
+
+/* Poll activity history */
+.ballot-actions { margin-top: 18px; }
+.poll-history { max-width: 820px; margin-inline: auto; }
+.poll-history .page-heading { margin-bottom: 20px; }
+.poll-history .page-heading p { margin-bottom: 5px; }
+.activity-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.activity-item {
+    padding: 15px 17px;
+    border: 1px solid var(--line-subtle);
+    border-radius: 14px;
+    background: var(--option);
+}
+.activity-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 14px;
+    color: var(--muted);
+    font-size: .875rem;
+}
+.activity-meta strong { color: var(--ink); }
+.activity-meta time { font-variant-numeric: tabular-nums; }
+.activity-description {
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}

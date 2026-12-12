@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set page_title = '修改记录' %}
+{% block navigation %}
+<a class="button quiet" href="{{ url_for('index', poll_id=poll.id) }}">{{ t('返回投票') }}</a>
+{% endblock %}
+{% block content %}
+<section class="card poll-history">
+    <div class="page-heading">
+        <div>
+            <p class="muted">{{ poll.title }}</p>
+            <h1>{{ t('修改记录') }}</h1>
+        </div>
+    </div>
+    {% if events %}
+    <ol class="activity-list">
+        {% for event in events %}
+        <li class="activity-item">
+            <div class="activity-meta">
+                <strong>{{ event.actor_name_en if lang == 'en' else event.actor_name }}</strong>
+                <time datetime="{{ event.created_at }}">{{ event.created_at | beijing_time }}</time>
+            </div>
+            <p class="activity-description">{{ event.description_en if lang == 'en' else event.description }}</p>
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}
+    <p class="muted">{{ t('暂无修改记录。') }}</p>
+    {% endif %}
+</section>
+{% endblock %}
