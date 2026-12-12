@@ -33,8 +33,24 @@ CREATE TABLE IF NOT EXISTS poll_sequence (
 CREATE TABLE IF NOT EXISTS options (
     id INTEGER PRIMARY KEY,
     poll_id INTEGER NOT NULL REFERENCES polls(id),
-    label TEXT NOT NULL
+    label TEXT NOT NULL,
+    status_type TEXT NOT NULL DEFAULT '' CHECK (status_type IN ('', 'confirmed', 'cancelled', 'custom')),
+    status_text TEXT NOT NULL DEFAULT ''
 );
+
+CREATE TABLE IF NOT EXISTS poll_activity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    poll_id INTEGER NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    event_type TEXT NOT NULL CHECK (event_type IN ('created', 'edited', 'option_status', 'deadline', 'poll_status', 'vote')),
+    actor_name TEXT NOT NULL,
+    actor_name_en TEXT NOT NULL,
+    description TEXT NOT NULL,
+    description_en TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS poll_activity_history
+    ON poll_activity (poll_id, created_at DESC, id DESC);
 
 CREATE TABLE IF NOT EXISTS selections (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

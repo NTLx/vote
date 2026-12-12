@@ -87,11 +87,23 @@ def connect():
     return db
 
 
+def ensure_option_status_columns(db):
+    columns = {row[1] for row in db.execute("PRAGMA table_info(options)")}
+    if "status_type" not in columns:
+        db.execute(
+            "ALTER TABLE options ADD COLUMN status_type TEXT NOT NULL DEFAULT '' "
+            "CHECK (status_type IN ('', 'confirmed', 'cancelled', 'custom'))"
+        )
+    if "status_text" not in columns:
+        db.execute("ALTER TABLE options ADD COLUMN status_text TEXT NOT NULL DEFAULT ''")
+
+
 with closing(connect()) as initial_db:
     initial_db.execute("PRAGMA journal_mode = WAL")
     initial_db.executescript(Path(__file__).with_name("schema.sql").read_text())
     with initial_db:
         initial_db.execute("BEGIN IMMEDIATE")
+        ensure_option_status_columns(initial_db)
         columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(voters)")}
         if "password_hash" not in columns:
             initial_db.execute("ALTER TABLE voters ADD COLUMN password_hash TEXT")
@@ -302,6 +314,36 @@ def mark_polls_active(db, poll_ids):
     )
 
 
+def activity_actor_names(voter):
+    if voter and voter["nickname"]:
+        return voter["nickname"], voter["nickname"]
+    if is_admin():
+        return "管理员", "Administrator"
+    return "系统", "System"
+
+
+def log_poll_activity(db, poll_id, actor, event_type, description, description_en):
+    actor_name, actor_name_en = activity_actor_names(actor)
+    db.execute(
+        """
+        INSERT INTO poll_activity
+            (poll_id, event_type, actor_name, actor_name_en, description, description_en)
+        VALUES (?, ?, ?, ?, ?, ?)
+        """,
+        (poll_id, event_type, actor_name, actor_name_en, description, description_en),
+    )
+
+
+def option_status_label(status_type, status_text, english=False):
+    if status_type == "confirmed":
+        return "Court booked" if english else "已订场"
+    if status_type == "cancelled":
+        return "Cancelled" if english else "已取消"
+    if status_type == "custom":
+        return status_text
+    return "No status" if english else "无状态"
+
+
 @app.get("/")
 @app.get("/polls/<int:poll_id>")
 def index(poll_id=None):
@@ -325,7 +367,7 @@ def index(poll_id=None):
     if poll:
         for row in db.execute(
             """
-            SELECT o.id, o.label, s.voter_id, v.nickname
+            SELECT o.id, o.label, o.status_type, o.status_text, s.voter_id, v.nickname
             FROM options AS o
             LEFT JOIN selections AS s ON s.option_id = o.id
             LEFT JOIN voters AS v ON v.id = s.voter_id
@@ -335,7 +377,9 @@ def index(poll_id=None):
             (poll["id"],),
         ):
             option = options.setdefault(row["id"], {
-                "id": row["id"], "label": row["label"], "names": [], "selected": False,
+                "id": row["id"], "label": row["label"],
+                "status_type": row["status_type"], "status_text": row["status_text"],
+                "names": [], "selected": False,
             })
             if row["voter_id"] is not None:
                 option["names"].append(row["nickname"])
@@ -354,6 +398,22 @@ def index(poll_id=None):
         can_edit=poll and can_edit_poll(poll, voter),
         share_url=PUBLIC_ORIGIN + share_url, share_image_url=PUBLIC_ORIGIN + share_image_url,
     )
+
+
+@app.get("/polls/<int:poll_id>/history")
+def poll_history(poll_id):
+    db = database()
+    poll = poll_with_status(db, poll_id)
+    events = db.execute(
+        """
+        SELECT id, actor_name, actor_name_en, description, description_en, created_at
+        FROM poll_activity
+        WHERE poll_id = ?
+        ORDER BY created_at DESC, id DESC
+        """,
+        (poll_id,),
+    ).fetchall()
+    return render_template("poll_history.html", poll=poll, events=events)
 
 
 @app.route("/account/<action>", methods=["GET", "POST"])
@@ -572,9 +632,10 @@ def vote(poll_id):
             flash("这项投票已结束。", "error")
             return redirect(destination, code=303)
         allowed = {
-            row["id"] for row in db.execute("SELECT id FROM options WHERE poll_id = ?", (poll_id,))
+            row["id"]: row["label"]
+            for row in db.execute("SELECT id, label FROM options WHERE poll_id = ?", (poll_id,))
         }
-        if not choices <= allowed or (poll["mode"] == "single" and len(choices) > 1):
+        if not choices <= allowed.keys() or (poll["mode"] == "single" and len(choices) > 1):
             abort(400, "选项无效，请刷新后重试。")
 
         previous = {
@@ -587,20 +648,37 @@ def vote(poll_id):
                 (poll_id, voter["id"]),
             )
         }
+        added = sorted(choices - previous)
+        removed = sorted(previous - choices)
         # Keep existing rows so unchanged options retain their original order.
         db.executemany(
             "DELETE FROM selections WHERE option_id = ? AND voter_id = ?",
-            ((option_id, voter["id"]) for option_id in previous - choices),
+            ((option_id, voter["id"]) for option_id in removed),
         )
         db.executemany(
             "INSERT INTO selections (option_id, voter_id) VALUES (?, ?)",
-            ((option_id, voter["id"]) for option_id in sorted(choices - previous)),
+            ((option_id, voter["id"]) for option_id in added),
         )
         if choices != previous:
             mark_polls_active(db, (poll_id,))
+            added_zh = "、".join(f"「{allowed[option_id]}」" for option_id in added)
+            removed_zh = "、".join(f"「{allowed[option_id]}」" for option_id in removed)
+            added_en = ", ".join(f"“{allowed[option_id]}”" for option_id in added)
+            removed_en = ", ".join(f"“{allowed[option_id]}”" for option_id in removed)
+            if added and removed:
+                description = f"修改选票：新增 {added_zh}；取消 {removed_zh}"
+                description_en = f"Updated vote: added {added_en}; removed {removed_en}"
+            elif added:
+                description = f"投票：选择 {added_zh}"
+                description_en = f"Voted for {added_en}"
+            else:
+                action_zh = "撤回投票" if not choices else "修改选票"
+                action_en = "Withdrew vote" if not choices else "Updated vote"
+                description = f"{action_zh}：取消选择 {removed_zh}"
+                description_en = f"{action_en}: removed {removed_en}"
+            log_poll_activity(db, poll_id, voter, "vote", description, description_en)
     flash("投票已保存。" if choices else "选票已撤回。")
     return redirect(destination, code=303)
-
 
 @app.get("/scoreboard")
 def scoreboard():
@@ -853,6 +931,19 @@ def option_lines(text):
     return [label.strip() for label in text.splitlines() if label.strip()]
 
 
+def option_status_width(text):
+    return sum(
+        0 if unicodedata.category(char).startswith("M")
+        else 2 if unicodedata.east_asian_width(char) in ("F", "W")
+        else 1
+        for char in text
+    )
+
+
+def valid_option_status_text(text):
+    return bool(text) and text.isprintable() and option_status_width(text) <= 20
+
+
 def poll_form_error(form, labels):
     if not form["title"] or len(form["title"]) > 100 or len(form["description"]) > 1200:
         return "请检查投票标题和说明。"
@@ -909,10 +1000,24 @@ def create_poll():
             "INSERT INTO options (poll_id, label) VALUES (?, ?)",
             ((poll_id, label) for label in labels),
         )
+        mode_zh = "单选" if form["mode"] == "single" else "多选"
+        mode_en = "Single choice" if form["mode"] == "single" else "Multiple choice"
+        description = (
+            f"创建投票「{form['title']}」；投票方式：{mode_zh}；"
+            f"说明：{form['description'] or '（空）'}；"
+            f"选项：{'、'.join(f'「{label}」' for label in labels)}；"
+            f"截止日期：{deadline or '未设置'}"
+        )
+        description_en = (
+            f"Created poll “{form['title']}”; voting method: {mode_en}; "
+            f"description: {form['description'] or '(empty)'}; "
+            f"options: {', '.join(f'“{label}”' for label in labels)}; "
+            f"deadline: {deadline or 'Not set'}"
+        )
+        log_poll_activity(db, poll_id, voter, "created", description, description_en)
         mark_polls_active(db, (poll_id,))
     flash("投票已发布。")
     return redirect(url_for("admin") if source else url_for("index", poll_id=poll_id), code=303)
-
 
 @app.route("/polls/<int:poll_id>/edit", methods=["GET", "POST"])
 def edit_poll(poll_id):
@@ -922,13 +1027,17 @@ def edit_poll(poll_id):
         if request.method == "POST":
             db.execute("BEGIN IMMEDIATE")
         poll = poll_with_status(db, poll_id)
-        if not can_edit_poll(poll, current_voter()):
+        voter = current_voter()
+        if not can_edit_poll(poll, voter):
             abort(403, "只有投票创建人或管理员可以编辑此投票。")
+        options = db.execute(
+            "SELECT id, label, status_type, status_text FROM options WHERE poll_id = ? ORDER BY id",
+            (poll_id,),
+        ).fetchall()
         if not poll["accepting_votes"]:
             if request.method == "POST":
                 abort(403, "已结束的投票只能调整截止日期。")
-            return render_template("poll_editor.html", poll=poll, source=source)
-        options = db.execute("SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll_id,)).fetchall()
+            return render_template("poll_editor.html", poll=poll, options=options, source=source)
         if request.method == "GET":
             return render_template("poll_editor.html", poll=poll, form=poll, options=options, source=source)
 
@@ -940,6 +1049,26 @@ def edit_poll(poll_id):
             flash(error, "error")
             options = [{"id": option["id"], "label": label} for option, label in zip(options, labels)]
             return render_template("poll_editor.html", poll=poll, form=form, options=options, source=source), 422
+
+        changes_zh = []
+        changes_en = []
+        if poll["title"] != form["title"]:
+            changes_zh.append(f"标题：「{poll['title']}」→「{form['title']}」")
+            changes_en.append(f"Title: “{poll['title']}” → “{form['title']}”")
+        if poll["description"] != form["description"]:
+            changes_zh.append(
+                f"说明：「{poll['description'] or '（空）'}」→「{form['description'] or '（空）'}」"
+            )
+            changes_en.append(
+                f"Description: “{poll['description'] or '(empty)'}” → “{form['description'] or '(empty)'}”"
+            )
+        for option, label in zip(options, labels):
+            if option["label"] != label:
+                changes_zh.append(f"选项名称：「{option['label']}」→「{label}」")
+                changes_en.append(f"Option renamed: “{option['label']}” → “{label}”")
+        if new_labels:
+            changes_zh.append(f"新增选项：{'、'.join(f'「{label}」' for label in new_labels)}")
+            changes_en.append(f"Added options: {', '.join(f'“{label}”' for label in new_labels)}")
 
         db.execute(
             "UPDATE polls SET title = ?, description = ? WHERE id = ?",
@@ -954,9 +1083,80 @@ def edit_poll(poll_id):
             "INSERT INTO options (poll_id, label) VALUES (?, ?)",
             ((poll_id, label) for label in new_labels),
         )
+        if changes_zh:
+            log_poll_activity(
+                db, poll_id, voter, "edited",
+                "；".join(changes_zh), "; ".join(changes_en),
+            )
     flash("投票详情已更新。")
     return redirect(url_for("admin") if source else url_for("index", poll_id=poll_id), code=303)
 
+@app.post("/polls/<int:poll_id>/option-statuses")
+def update_option_statuses(poll_id):
+    source = "dashboard" if request.args.get("source") == "dashboard" else None
+    db = database()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        poll = poll_with_status(db, poll_id)
+        voter = current_voter()
+        if not can_edit_poll(poll, voter):
+            abort(403, "只有投票创建人或管理员可以编辑此投票。")
+        options = db.execute(
+            "SELECT id, label, status_type, status_text FROM options WHERE poll_id = ? ORDER BY id",
+            (poll_id,),
+        ).fetchall()
+        if any(f"status_{option['id']}" not in request.form for option in options):
+            abort(400, "选项状态无效，请刷新后重试。")
+
+        updates = []
+        rendered_options = []
+        changes_zh = []
+        changes_en = []
+        error = None
+        for option in options:
+            option_id = option["id"]
+            status_type = request.form.get(f"status_{option_id}", "")
+            status_text = request.form.get(f"custom_status_{option_id}", "").strip()
+            if status_type not in ("", "confirmed", "cancelled", "custom"):
+                abort(400, "选项状态无效，请刷新后重试。")
+            if status_type == "custom":
+                if not status_text:
+                    error = "自定义状态不能为空。"
+                elif not valid_option_status_text(status_text):
+                    error = "自定义状态最多 10 个汉字，或约 20 个英文字符。"
+            else:
+                status_text = ""
+            if (option["status_type"], option["status_text"]) != (status_type, status_text):
+                old_label = option_status_label(option["status_type"], option["status_text"])
+                new_label = option_status_label(status_type, status_text)
+                changes_zh.append(f"选项「{option['label']}」状态：{old_label} → {new_label}")
+                old_label_en = option_status_label(option["status_type"], option["status_text"], english=True)
+                new_label_en = option_status_label(status_type, status_text, english=True)
+                changes_en.append(f"Option “{option['label']}” status: {old_label_en} → {new_label_en}")
+            updates.append((status_type, status_text, option_id, poll_id))
+            rendered_options.append({
+                **dict(option), "status_type": status_type, "status_text": status_text,
+            })
+
+        if error:
+            flash(error, "error")
+            return render_template(
+                "poll_editor.html", poll=poll, form=poll,
+                options=rendered_options, source=source,
+            ), 422
+
+        db.executemany(
+            "UPDATE options SET status_type = ?, status_text = ? WHERE id = ? AND poll_id = ?",
+            updates,
+        )
+        if changes_zh:
+            log_poll_activity(
+                db, poll_id, voter, "option_status",
+                "；".join(changes_zh), "; ".join(changes_en),
+            )
+
+    flash("选项状态已更新。")
+    return redirect(url_for("edit_poll", poll_id=poll_id, source=source), code=303)
 
 @app.post("/polls/<int:poll_id>/deadline")
 def change_deadline(poll_id):
@@ -964,19 +1164,25 @@ def change_deadline(poll_id):
     with db:
         db.execute("BEGIN IMMEDIATE")
         poll = poll_with_status(db, poll_id)
-        if not can_edit_poll(poll, current_voter()):
+        voter = current_voter()
+        if not can_edit_poll(poll, voter):
             abort(403, "只有投票创建人或管理员可以编辑此投票。")
         try:
             deadline = parse_date(request.form.get("deadline"))
         except ValueError:
             abort(400, "请输入有效的截止日期。")
         db.execute("UPDATE polls SET deadline = ? WHERE id = ?", (deadline, poll_id))
+        if poll["deadline"] != deadline:
+            log_poll_activity(
+                db, poll_id, voter, "deadline",
+                f"截止日期：{poll['deadline'] or '未设置'} → {deadline or '未设置'}",
+                f"Deadline: {poll['deadline'] or 'Not set'} → {deadline or 'Not set'}",
+            )
         if poll["is_open"] and poll["deadline_passed"] and (deadline is None or deadline >= poll_today()):
             mark_polls_active(db, (poll_id,))
     flash("截止日期已更新。")
     target = url_for("admin") if request.args.get("source") == "dashboard" else url_for("index", poll_id=poll_id)
     return redirect(target, code=303)
-
 
 @app.post("/admin/polls/manage")
 def manage_polls():
@@ -1023,13 +1229,23 @@ def manage_polls():
             db.execute(f"DELETE FROM polls WHERE id IN ({placeholders})", params)
             flash({"message": "已删除 {count} 项投票。", "values": {"count": len(ids)}})
         else:
-            set_poll_status(db, polls, operation == "open")
+            set_poll_status(db, polls, operation == "open", voter)
     return redirect(url_for("admin", **filters), code=303)
 
 
-def set_poll_status(db, polls, opening):
-    target = [(opening, poll["id"]) for poll in polls if not poll["deadline_passed"] and poll["is_open"] != opening]
+def set_poll_status(db, polls, opening, actor):
+    target_polls = [
+        poll for poll in polls
+        if not poll["deadline_passed"] and poll["is_open"] != opening
+    ]
+    target = [(opening, poll["id"]) for poll in target_polls]
     db.executemany("UPDATE polls SET is_open = ? WHERE id = ?", target)
+    for poll in target_polls:
+        if opening:
+            description, description_en = "重新开放投票。", "Reopened the poll."
+        else:
+            description, description_en = "关闭投票。", "Closed the poll."
+        log_poll_activity(db, poll["id"], actor, "poll_status", description, description_en)
     if opening:
         mark_polls_active(db, (poll_id for _, poll_id in target))
     if target:
@@ -1038,7 +1254,6 @@ def set_poll_status(db, polls, opening):
     skipped = len(polls) - len(target)
     if skipped:
         flash({"message": "{count} 项投票已截止或已处于目标状态，状态未变。", "values": {"count": skipped}})
-
 
 @app.post("/admin/polls/<int:poll_id>/status")
 def change_status(poll_id):
@@ -1050,7 +1265,7 @@ def change_status(poll_id):
     db = database()
     with db:
         db.execute("BEGIN IMMEDIATE")
-        set_poll_status(db, [poll_with_status(db, poll_id)], status == "open")
+        set_poll_status(db, [poll_with_status(db, poll_id)], status == "open", current_voter())
     return redirect(url_for("admin"), code=303)
 
 

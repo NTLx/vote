@@ -12,6 +12,34 @@
     </form>
     {% endif %}
     {% if poll %}
+        <form method="post" action="{{ url_for('update_option_statuses', poll_id=poll.id, source=source) }}" class="stack option-status-form">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <fieldset class="stack option-status-list">
+                <legend>{{ t('选项状态') }}</legend>
+                <p class="muted small">{{ t('状态独立于投票人数和选票，投票结束后仍可调整。') }}</p>
+                <p class="muted small">{{ t('中文最多 10 字，英文最多 20 个字符；混合内容按字符宽度计算。') }}</p>
+                {% for option in options %}
+                <div class="option-status-row">
+                    <strong class="option-status-name">{{ option.label }}</strong>
+                    <label>{{ t('状态') }}
+                        <select name="status_{{ option.id }}">
+                            <option value="" {% if not option.status_type %}selected{% endif %} {{ lattr('text', '无状态') }}>{{ tr('无状态') }}</option>
+                            <option value="confirmed" {% if option.status_type == 'confirmed' %}selected{% endif %} {{ lattr('text', '已订场') }}>{{ tr('已订场') }}</option>
+                            <option value="cancelled" {% if option.status_type == 'cancelled' %}selected{% endif %} {{ lattr('text', '已取消') }}>{{ tr('已取消') }}</option>
+                            <option value="custom" {% if option.status_type == 'custom' %}selected{% endif %} {{ lattr('text', '自定义') }}>{{ tr('自定义') }}</option>
+                        </select>
+                    </label>
+                    <label>{{ t('自定义状态') }}
+                        <input name="custom_status_{{ option.id }}" maxlength="20" autocomplete="off"
+                               value="{{ option.status_text }}"
+                               {{ lattr('placeholder', '仅选择自定义时填写') }}
+                               {{ lattr('aria-label', '{option}的自定义状态', option=option.label) }}>
+                    </label>
+                </div>
+                {% endfor %}
+            </fieldset>
+            <button class="button secondary-button" type="submit">{{ t('保存选项状态') }}</button>
+        </form>
         {% if not poll.accepting_votes %}
         <p class="muted deadline-note">{{ t('已结束的投票只能调整截止日期。') }}</p>
         {% endif %}

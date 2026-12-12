@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f4eddf">
-  <meta name="description" content="一起投票是源码公开、可自托管的投票、AA 分账和比赛记分工具。支持公开投票结果、加权分账和可离线使用的全屏记分牌。"
-        data-en-content="Vote Together is a self-hosted tool for polls, weighted bill splitting, and match scoring, with public poll results and a full-screen scoreboard that works offline.">
+  <meta name="description" content="一起投票是源码公开、可自托管的投票、AA 分账和比赛记分工具，提供公开投票结果与修改记录、加权分账和可离线使用的全屏记分牌。"
+        data-en-content="Vote Together is a self-hosted tool for polls, weighted bill splitting, and match scoring, with public poll results, change history, and a full-screen scoreboard that works offline.">
   <title data-en="Vote Together · Polls, bill splitting, and scorekeeping">一起投票 · 投票、AA 分账与记分牌</title>
   <link rel="canonical" href="https://ntlx.github.io/vote/">
   <link rel="icon" type="image/png" sizes="400x400" href="/vote/vote-share.png">
@@ -15,8 +15,8 @@
   <meta property="og:site_name" content="一起投票" data-en-content="Vote Together">
   <meta property="og:title" content="一起投票 · 投票、AA 分账与记分牌"
         data-en-content="Vote Together · Polls, bill splitting, and scorekeeping">
-  <meta property="og:description" content="创建投票、按权重分账，也可用全屏记分牌离线记分。"
-        data-en-content="Create polls, split bills by weight, and keep score offline.">
+  <meta property="og:description" content="创建投票并查看完整修改记录、按权重分账，也可用全屏记分牌离线记分。"
+        data-en-content="Create polls with a public change history, split bills by weight, and keep score offline.">
   <meta property="og:image" content="https://ntlx.github.io/vote/vote-share.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="400">
@@ -545,8 +545,8 @@
         <div class="features">
           <article class="feature">
             <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
-            <h3 data-en="Single or multiple choice, with public results">单选、多选，公开结果</h3>
-            <p data-en="Guests can see vote totals and nicknames. Register with a unique nickname and a password to vote, change your choices, or withdraw while the poll is open.">访客可以直接看票数和昵称。注册时填写全站唯一的昵称和密码，登录后可在投票开放时投票、改票或撤回。</p>
+            <h3 data-en="Public results and a history for every poll">公开结果与投票修改记录</h3>
+            <p data-en="Guests can see vote totals, nicknames, and each poll's public history of content and status changes, plus every member's option-level votes, changes, and withdrawals.">访客可查看票数、昵称和每项投票的公开修改记录，了解投票内容与状态变更，以及成员逐选项的投票、改票和撤回。</p>
           </article>
           <article class="feature">
             <div class="feature-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17M8 13h3M8 16.5h2"/></svg></div>
@@ -583,7 +583,8 @@
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">2</span>
-              <div><h3 data-en="Vote, change a vote, or edit a poll">参与、改票或编辑</h3><p data-en="Open a poll link to see the results. Sign in, select your options, and save. You can change or withdraw your vote while the poll is open. Use I created or I voted in under All polls to find polls you created or where you still have a vote. Select the same filter again to clear it. While the poll is open, creators and administrators can edit its details. Renaming an option preserves its votes and voter order.">打开链接即可查看结果。登录后勾选并保存，结束前可改票或撤回。在「全部投票」里点「我创建的」或「我参与的」，可找到自己创建的投票或仍有本人选票的投票。再点一次可取消筛选。投票开放时，创建人和管理员可编辑详情。选项改名会保留原有选票和昵称顺序。</p></div>
+              <div><h3 data-en="Vote, change a vote, or edit a poll">参与、改票或编辑</h3><p data-en="Open a poll link to see the results. Sign in, select your options, and save. You can change or withdraw your vote while the poll is open. Use I created or I voted in under All polls to find polls you created or where you still have a vote. Select the same filter again to clear it. While the poll is open, creators and administrators can edit poll details. They can also set each existing option to Court booked, Cancelled, or a custom status of up to 10 Chinese characters or approximately 20 English characters. Non-empty status badges appear beside options, do not affect votes, and remain editable after the poll closes. Renaming an option preserves its votes and voter order.">打开链接即可查看结果。登录后勾选并保存，结束前可改票或撤回。在「全部投票」里点「我创建的」或「我参与的」，可找到自己创建的投票或仍有本人选票的投票。再点一次可取消筛选。投票开放时，创建人和管理员可编辑投票详情，也可为每个已有选项设置「已订场」「已取消」或最多 10 个汉字等效长度的自定义状态。非空状态以标签显示在选项旁，不影响选票，投票结束后仍可调整。选项改名会保留原有选票和昵称顺序。</p>
+                <p data-en="Select View change history on a poll to review its creation, title and description edits, option additions and renames, option statuses, deadline changes, and opening or closing. The public history also records each member's option-level votes, changes, and withdrawals. Every entry shows the actor, a description, and a Beijing-time timestamp. Changes submitted together are grouped into one entry. History starts when this feature is deployed; earlier activity is not backfilled. Deleting a poll permanently deletes all of its history.">在投票详情中点击「查看修改记录」，即可查看投票创建、标题和说明修改、选项新增与改名、选项状态、截止日期及开启/关闭记录。公开历史也会逐项记录成员投票、改票和撤回。每条记录显示操作者、具体描述和北京时间；同一次提交涉及多项变更时合并为一条。历史从功能部署后开始累计，不回填此前的操作；删除投票时会永久清除其全部历史记录。</p></div>
             </li>
             <li class="step">
               <span class="step-number" aria-hidden="true">3</span>
@@ -618,6 +619,10 @@
           <details class="faq">
             <summary data-en="What can I manage from the gear icon?">齿轮图标能管理什么？</summary>
             <p data-en="Use My profile or Manage polls to edit your profile, sign out, or manage polls. Next to Create poll, select I created or I voted in. The shortcut uses the filters and sort order already applied. To add conditions, set a keyword, participant nickname, creation date, or deadline and select Apply filters and sorting. Regular users can open polls created by others where they still have a vote and manage the polls they created. Administrators can also filter by creator and use Manage users to see account details and poll counts, open the matching polls, or reset passwords.">用「个人资料」或「投票管理」切换面板，可修改资料、退出登录或管理投票。点「创建投票」右侧的「我创建的」或「我参与的」，会保留已应用的筛选条件和排序。要叠加条件，可填写关键词、参与者昵称、创建日期或截止日期，再点「应用筛选和排序」。普通用户可打开仍保留本人选票的他人投票详情，并管理自己创建的投票。管理员还可按创建人筛选，并从「用户管理」查看账号信息、投票统计与对应的投票，或重置密码。</p>
+          </details>
+          <details class="faq">
+            <summary data-en="What is included in a poll's change history?">投票修改记录包含哪些内容？</summary>
+            <p data-en="The history is public to anyone who can view the poll. It records poll creation, title and description edits, option additions and renames, option-status and deadline changes, opening and closing, and each member's option-level votes, changes, and withdrawals. Every entry shows who acted, what changed, and when (Beijing time). Changes made in one submission are grouped into one entry. History begins at deployment and is not backfilled; deleting the poll also deletes all of its history.">修改记录对所有访客开放，包含投票创建、标题和说明修改、选项新增与改名、选项状态和截止日期变更、投票开启/关闭，以及成员逐选项投票、改票和撤回。每条记录均显示操作者、具体描述和北京时间。同一次提交的多项变更合并为一条。历史从功能部署后开始累计，不回填此前的操作；删除投票时，全部历史记录也会一并删除。</p>
           </details>
         </div>
       </div>
