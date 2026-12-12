@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Project website and user guide](https://ntlx.github.io/vote/) · [Project requirements (Chinese)](项目需求与约束.md)
 
-Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme. Each poll also has a change history showing content edits and each member's option-level votes, vote changes, and withdrawals. Deleting a poll permanently removes its history.
+Vote Together is a self-hosted tool for polls, bill splitting, and match scoring. Guests can see poll results, split bills using public voter lists, and keep score with a full-screen scoreboard. Sign in to create single-choice or multiple-choice polls and vote in open polls. The app supports Simplified Chinese and English and follows the system color scheme. Every poll detail page includes **View change history**, which is public to all visitors. It records poll creation, content and status changes, and each member's option-level votes, vote changes, and withdrawals. Entries include the actor, a description, and a Beijing-time timestamp; changes submitted together are grouped into one entry. History starts when the feature is deployed; earlier activity is not backfilled. Deleting a poll permanently removes all of its history.
 
 ## PWA installation and offline use
 
@@ -38,7 +38,7 @@ To update an existing deployment, update the source and rerun `docker compose up
 
 The home page and direct poll pages provide Open Graph previews with a title, description, and thumbnail. When sharing a site behind an HTTPS reverse proxy, add `VOTE_PUBLIC_ORIGIN: ${VOTE_PUBLIC_ORIGIN:-}` to the Compose service's `environment` if needed, then set `VOTE_PUBLIC_ORIGIN` in `.env` to the public origin, such as `https://vote.example.com`. The site and its thumbnail should both be reachable by guests. Use the `/polls/<id>` link to share a specific poll.
 
-Compose reads the administrator credentials from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Rebuilding the container preserves the SQLite database at `./data/vote.sqlite3`. Keep the same `SECRET_KEY` to preserve current browser sessions. Changing it invalidates those sessions.
+Compose reads the administrator credentials from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Rebuilding the container preserves the SQLite database at `./data/vote.sqlite3`. Poll history is stored in this same database; startup creates the history table when upgrading an existing deployment without replacing its accounts, polls, or votes. History begins accumulating after this version is deployed and does not backfill earlier activity. Keep the same `SECRET_KEY` to preserve current browser sessions. Changing it invalidates those sessions.
 
 The local `compose.yaml`, `.env`, and data directory stay outside Git and the Docker build context. If an older checkout still tracks `compose.yaml`, back up your local configuration before pulling the update and restore it afterward.
 
@@ -74,6 +74,8 @@ See the [release policy](项目需求与约束.md#71-正式发布与版本号) f
 - After signing in, select **Create poll** from the home page or **Manage polls**. Choose single or multiple choice, enter a title and 2–20 distinct options, and add a description or deadline if needed. Administrators can create polls directly and can vote after setting a public nickname.
 - While a poll is open, its creator or an administrator can change its title, description, and option names, or add options. Renamed options keep their votes and voter order.
 - The creator or an administrator can independently set each existing option to **Court booked**, **Cancelled**, or a custom status of up to 10 Chinese characters or approximately 20 English characters. Non-empty statuses appear as badges beside their options. They do not affect vote counts or ballots and remain editable after the poll closes.
+- **View change history** is available to all visitors on each poll detail page. It records creation, title/description/option edits, option statuses, deadline changes, opening/closing, and each member's option-level votes, changes, and withdrawals. Each entry shows the actor, a description, and a Beijing-time timestamp; multiple changes in one submission are grouped together. Activity from before deployment is not backfilled.
+
 - Polls stay open through the selected date in Beijing time. Results stay visible after closing, and voting and detail edits stop. To reopen an expired poll, extend or clear its deadline. If someone closed it manually, a creator or administrator must also reopen it.
 
 ## Management
@@ -86,7 +88,7 @@ Next to **Create poll**, **I created** and **I voted in** work with the filters 
 
 Regular users see their own polls by default. Under **I voted in**, they can also open polls created by others where they still have a vote. Date ranges include both endpoints and use Beijing time. Sort by recent activity, creation time, or deadline. Administrators can also sort by creator. Missing times on older accounts or polls appear as **Not recorded**.
 
-Select multiple polls to open, close, or delete them together. Use **Change deadline** before reopening an expired poll. Deletion requires confirmation and removes the selected polls along with their options and votes.
+Select multiple polls to open, close, or delete them together. Use **Change deadline** before reopening an expired poll. Deletion requires confirmation and removes the selected polls along with their options, votes, and all associated change-history entries.
 
 After changing your nickname, use the new one to sign in. Your existing votes stay in place and display the new nickname. Changing your password requires signing in again on other devices. An administrator reset generates a random password and invalidates the user's former password and existing sessions.
 
