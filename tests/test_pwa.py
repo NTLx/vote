@@ -833,23 +833,94 @@ class OptionStatusRoutesTest(unittest.TestCase):
         })
         self.assertEqual(confirmed.status_code, 303)
 
-    def test_option_deletion_never_removes_the_last_two_options(self):
+    def test_option_deletion_never_removes_the_last_option(self):
         self.authenticate()
-        response = self.client.post("/polls/1/options/10/delete", data={
+        first = self.client.post("/polls/1/options/10/delete", data={
             "csrf": "test-csrf", "confirm": "delete",
             "expected_vote_count": "1", "expected_option_label": "Court A",
         })
-        self.assertEqual(response.status_code, 303)
-        blocked = self.client.get("/polls/1/options/11/delete")
-        self.assertEqual(blocked.status_code, 200)
-        self.assertIn("至少保留两个选项", blocked.get_data(as_text=True))
-        rejected = self.client.post("/polls/1/options/11/delete", data={
+        self.assertEqual(first.status_code, 303)
+
+        second_confirmation = self.client.get("/polls/1/options/11/delete")
+        self.assertEqual(second_confirmation.status_code, 200)
+        self.assertIn("确认删除此选项", second_confirmation.get_data(as_text=True))
+        second = self.client.post("/polls/1/options/11/delete", data={
             "csrf": "test-csrf", "confirm": "delete",
             "expected_vote_count": "0", "expected_option_label": "Court B",
         })
+        self.assertEqual(second.status_code, 303)
+
+        editor = self.client.get("/polls/1/edit").get_data(as_text=True)
+        self.assertIn("至少保留一个选项", editor)
+        self.assertNotIn("/polls/1/options/12/delete", editor)
+        blocked = self.client.get("/polls/1/options/12/delete")
+        self.assertEqual(blocked.status_code, 200)
+        self.assertIn("至少保留一个选项", blocked.get_data(as_text=True))
+        rejected = self.client.post("/polls/1/options/12/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "0", "expected_option_label": "Court C",
+        })
         self.assertEqual(rejected.status_code, 409)
         with sqlite3.connect(vote_app.DATABASE) as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM options WHERE poll_id = 1").fetchone()[0], 2)
+            self.assertEqual(
+                db.execute("SELECT id FROM options WHERE poll_id = 1").fetchall(),
+                [(12,)],
+            )
+
+    def test_single_option_poll_can_be_created_voted_on_and_edited(self):
+        self.authenticate()
+        empty = self.client.post("/polls/new", data={
+            "csrf": "test-csrf", "title": "Event signup", "description": "",
+            "mode": "single", "options": "", "deadline": "",
+        })
+        self.assertEqual(empty.status_code, 422)
+
+        created = self.client.post("/polls/new", data={
+            "csrf": "test-csrf", "title": "Event signup", "description": "",
+            "mode": "single", "options": "报名", "deadline": "",
+        })
+        self.assertEqual(created.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            poll_id = db.execute(
+                "SELECT id FROM polls WHERE title = 'Event signup'"
+            ).fetchone()[0]
+            option_id, label = db.execute(
+                "SELECT id, label FROM options WHERE poll_id = ?", (poll_id,)
+            ).fetchone()
+        self.assertEqual(label, "报名")
+        self.assertIn("报名", self.client.get(f"/polls/{poll_id}").get_data(as_text=True))
+
+        self.authenticate("stranger")
+        voted = self.client.post(
+            f"/polls/{poll_id}/vote", data=f"csrf=test-csrf&option={option_id}",
+            content_type="application/x-www-form-urlencoded",
+        )
+        self.assertEqual(voted.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM selections WHERE option_id = ?", (option_id,)).fetchone()[0],
+                1,
+            )
+
+        self.authenticate()
+        edited = self.client.post(f"/polls/{poll_id}/edit", data={
+            "csrf": "test-csrf", "title": "Event signup", "description": "",
+            f"option_{option_id}": "报名人数", "options": "", "deadline": "",
+        })
+        self.assertEqual(edited.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM options WHERE poll_id = ?", (poll_id,)).fetchone()[0],
+                1,
+            )
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM selections WHERE option_id = ?", (option_id,)).fetchone()[0],
+                1,
+            )
+            self.assertEqual(
+                db.execute("SELECT label FROM options WHERE id = ?", (option_id,)).fetchone()[0],
+                "报名人数",
+            )
 
     def test_option_deletion_checks_owner_open_state_and_option_poll_pair(self):
         self.authenticate("stranger")

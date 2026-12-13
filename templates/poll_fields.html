@@ -19,11 +19,11 @@
         <label>{{ t('选项 {number}', number=loop.index) }}
             <input name="option_{{ option.id }}" value="{{ option.label }}" maxlength="100" required>
         </label>
-        {% if options | length > 2 %}
+        {% if options | length > 1 %}
         <a class="button danger option-delete-link"
            href="{{ url_for('delete_poll_option', poll_id=poll.id, option_id=option.id, source=source) }}">{{ t('删除选项') }}</a>
         {% else %}
-        <span class="muted small option-delete-note">{{ t('至少保留两个选项。') }}</span>
+        <span class="muted small option-delete-note">{{ t('至少保留一个选项。') }}</span>
         {% endif %}
     </div>
     {% endfor %}
@@ -42,7 +42,7 @@
 {% endif %}
 {% if not poll or options | length < 20 %}
 <label>{{ t('新增选项' if poll else '选项') }}
-    <span class="muted small field-help">{{ t('可选，每行一个，最多 20 个选项。' if poll else '每行一个选项，填写 2–20 个。') }}</span>
+    <span class="muted small field-help">{{ t('可选，每行一个，最多 20 个选项。' if poll else '每行一个选项，填写 1–20 个。') }}</span>
     <textarea name="options" rows="{{ 3 if poll else 5 }}" {% if not poll %}required{% endif %}>{{ form.options if form and form.options is defined else '' }}</textarea>
 </label>
 {% endif %}
