@@ -16,10 +16,12 @@
         {% for event in events %}
         <li class="activity-item">
             <div class="activity-meta">
-                <strong>{{ event.actor_name_en if lang == 'en' else event.actor_name }}</strong>
+                <strong data-l10n-text-zh="{{ event.actor_name }}"
+                        data-l10n-text-en="{{ event.actor_name_en }}">{{ event.actor_name_en if lang == 'en' else event.actor_name }}</strong>
                 <time datetime="{{ event.created_at }}">{{ event.created_at | beijing_time }}</time>
             </div>
-            <p class="activity-description">{{ event.description_en if lang == 'en' else event.description }}</p>
+            <p class="activity-description" data-l10n-text-zh="{{ event.description }}"
+               data-l10n-text-en="{{ event.description_en }}">{{ event.description_en if lang == 'en' else event.description }}</p>
         </li>
         {% endfor %}
     </ol>

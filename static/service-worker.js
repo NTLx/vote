@@ -38,6 +38,10 @@ async function cacheOfflineResources(reuseCached) {
         if (!response.ok || response.type === "opaque") {
             throw new Error("Could not precache " + path + ": " + response.status);
         }
+        if ((path === "/offline" || path === "/offline/scoreboard")
+            && response.headers.get("X-Vote-Build-Id") !== VERSION) {
+            throw new Error("Offline shell build does not match service worker");
+        }
         return { request, response };
     }));
     for (const resource of resources) {

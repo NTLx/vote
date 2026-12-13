@@ -97,6 +97,14 @@ def ensure_option_status_columns(db):
     if "status_text" not in columns:
         db.execute("ALTER TABLE options ADD COLUMN status_text TEXT NOT NULL DEFAULT ''")
 
+def next_option_id(db):
+    # Legacy SQLite rowids are positive; allocate from a separate namespace so
+    # a stale form can never target a newly created option after deletion.
+    return db.execute(
+        "UPDATE option_id_sequence SET last_id = last_id - 1 WHERE id = 1 RETURNING last_id"
+    ).fetchone()["last_id"]
+
+
 def ensure_activity_week_column(db):
     columns = {row[1] for row in db.execute("PRAGMA table_info(polls)")}
     if "activity_week_start" not in columns:
@@ -214,6 +222,8 @@ def response_headers(response):
     )
     if request.endpoint in ("scoreboard", "offline_scoreboard"):
         response.headers["Content-Security-Policy"] += "; media-src 'self'"
+    if request.endpoint in ("offline", "offline_scoreboard"):
+        response.headers["X-Vote-Build-Id"] = BUILD_ID
     if request.endpoint == "service_worker":
         response.headers["Service-Worker-Allowed"] = "/"
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -1104,9 +1114,10 @@ def create_poll():
             f"VALUES (?, ?, ?, ?, ?, ?, ?, {SQL_NOW})",
             (poll_id, form["title"], form["description"], form["mode"], creator_id, deadline, activity_week_start),
         )
+        option_ids = [next_option_id(db) for _ in labels]
         db.executemany(
-            "INSERT INTO options (poll_id, label) VALUES (?, ?)",
-            ((poll_id, label) for label in labels),
+            "INSERT INTO options (id, poll_id, label) VALUES (?, ?, ?)",
+            ((option_id, poll_id, label) for option_id, label in zip(option_ids, labels)),
         )
         mode_zh = "单选" if form["mode"] == "single" else "多选"
         mode_en = "Single choice" if form["mode"] == "single" else "Multiple choice"
@@ -1210,9 +1221,10 @@ def edit_poll(poll_id):
             "UPDATE options SET label = ? WHERE id = ?",
             ((label, option["id"]) for option, label in zip(options, labels)),
         )
+        option_ids = [next_option_id(db) for _ in new_labels]
         db.executemany(
-            "INSERT INTO options (poll_id, label) VALUES (?, ?)",
-            ((poll_id, label) for label in new_labels),
+            "INSERT INTO options (id, poll_id, label) VALUES (?, ?, ?)",
+            ((option_id, poll_id, label) for option_id, label in zip(option_ids, new_labels)),
         )
         if changes_zh:
             log_poll_activity(

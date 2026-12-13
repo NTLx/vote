@@ -62,6 +62,7 @@ class PwaRoutesTest(unittest.TestCase):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.headers.get("X-Vote-Build-Id"), "pwa-test-build")
                 html = response.get_data(as_text=True)
                 self.assertNotIn("csrf", html.lower())
                 if path == "/offline":
@@ -148,6 +149,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             db.execute("DELETE FROM admin_profile")
             db.execute("DELETE FROM voters")
             db.execute("INSERT OR REPLACE INTO poll_sequence (id, last_id) VALUES (1, 0)")
+            db.execute("INSERT OR REPLACE INTO option_id_sequence (id, last_id) VALUES (1, 0)")
             db.executemany(
                 """
                 INSERT INTO voters (id, nickname, nickname_key, password_hash, auth_version)
@@ -507,6 +509,23 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertIn("Change history", english)
         self.assertIn("Voted for", english)
 
+    def test_history_records_include_bilingual_attributes_for_live_language_switch(self):
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            db.execute(
+                """
+                INSERT INTO poll_activity
+                    (poll_id, event_type, actor_name, actor_name_en, description, description_en)
+                VALUES (1, 'edited', '张三', 'Zhang San', '投票已创建', 'Poll created')
+                """
+            )
+        html = self.client.get("/polls/1/history").get_data(as_text=True)
+        self.assertIn('data-l10n-text-zh="张三"', html)
+        self.assertIn('data-l10n-text-en="Zhang San"', html)
+        self.assertIn('data-l10n-text-zh="投票已创建"', html)
+        self.assertIn('data-l10n-text-en="Poll created"', html)
+        self.assertIn(">张三</strong>", html)
+        self.assertIn(">投票已创建</p>", html)
+
     def test_deleting_poll_cascades_all_history_records(self):
         self.authenticate()
         self.assertEqual(self.post_statuses({10: ("confirmed", "")}).status_code, 303)
@@ -564,6 +583,10 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertEqual(event[0], "created")
         self.assertIn("活动周", event[1])
         self.assertIn("activity week:", event[2])
+        self.assertEqual(
+            {row[0] for row in db.execute("SELECT id FROM options WHERE poll_id = 2")},
+            {-1, -2},
+        )
 
     def test_invalid_activity_week_does_not_create_poll(self):
         self.authenticate()
@@ -728,6 +751,38 @@ class OptionStatusRoutesTest(unittest.TestCase):
         public_poll = self.client.get("/polls/1").get_data(as_text=True)
         self.assertNotIn("Court A", public_poll)
         self.assertIn("Court B", public_poll)
+
+    def test_deleted_option_id_is_never_reused_for_a_new_option(self):
+        self.authenticate()
+        deleted = self.client.post("/polls/1/options/12/delete", data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "0", "expected_option_label": "Court C",
+        })
+        self.assertEqual(deleted.status_code, 303)
+
+        added = self.client.post("/polls/1/edit", data={
+            "csrf": "test-csrf", "title": "Practice poll", "description": "",
+            "mode": "multiple", "option_10": "Court A", "option_11": "Court B",
+            "options": "Court D", "deadline": "",
+        })
+        self.assertEqual(added.status_code, 303)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            new_option = db.execute(
+                "SELECT id, label FROM options WHERE poll_id = 1 AND label = 'Court D'"
+            ).fetchone()
+        self.assertIsNotNone(new_option)
+        self.assertLess(new_option[0], 0)
+        self.assertNotEqual(new_option[0], 12)
+
+        self.authenticate("stranger")
+        stale_vote = self.client.post(
+            "/polls/1/vote", data="csrf=test-csrf&option=12",
+            content_type="application/x-www-form-urlencoded",
+        )
+        self.assertEqual(stale_vote.status_code, 400)
+        with sqlite3.connect(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 12").fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM options WHERE id = ?", (new_option[0],)).fetchone()[0], 1)
 
     def test_option_deletion_rechecks_vote_count_and_option_label_before_commit(self):
         self.authenticate()

@@ -28,6 +28,7 @@ jobs:
         run: |
           node --check static/pwa.js
           node --check static/service-worker.js
+          node --test tests/test_browser_scripts.cjs
 
       - name: Build Docker image
         run: docker build --build-arg VOTE_BUILD_ID=ci-test -t vote:pwa-ci .
