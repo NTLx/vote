@@ -1068,8 +1068,8 @@ def valid_option_status_text(text):
 def poll_form_error(form, labels):
     if not form["title"] or len(form["title"]) > 100 or len(form["description"]) > 1200:
         return "请检查投票标题和说明。"
-    if not 2 <= len(labels) <= 20 or any(not label or len(label) > 100 for label in labels):
-        return "需要 2–20 个非空选项，每个最多 100 字。"
+    if not 1 <= len(labels) <= 20 or any(not label or len(label) > 100 for label in labels):
+        return "需要 1–20 个非空选项，每个最多 100 字。"
     if len(set(labels)) != len(labels):
         return "每个选项需要不同的名称。"
     return None
@@ -1291,10 +1291,10 @@ def delete_poll_option(poll_id, option_id):
         vote_count = db.execute("SELECT COUNT(*) FROM selections WHERE option_id = ?", (option_id,)).fetchone()[0]
         if request.method == "GET":
             return render_template("confirm_delete_option.html", poll=poll, option=option,
-                vote_count=vote_count, can_delete=option_count > 2, confirmation_stale=False, source=source)
+                vote_count=vote_count, can_delete=option_count > 1, confirmation_stale=False, source=source)
         if request.form.get("confirm") != "delete":
             abort(400, "选项删除确认无效。")
-        if option_count <= 2:
+        if option_count <= 1:
             return render_template("confirm_delete_option.html", poll=poll, option=option,
                 vote_count=vote_count, can_delete=False, confirmation_stale=True, source=source), 409
         expected_vote_count = request.form.get("expected_vote_count", "")
