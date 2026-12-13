@@ -31,6 +31,13 @@ CREATE TABLE IF NOT EXISTS poll_sequence (
     last_id INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS option_id_sequence (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    last_id INTEGER NOT NULL CHECK (last_id <= 0)
+);
+
+INSERT OR IGNORE INTO option_id_sequence (id, last_id) VALUES (1, 0);
+
 CREATE TABLE IF NOT EXISTS options (
     id INTEGER PRIMARY KEY,
     poll_id INTEGER NOT NULL REFERENCES polls(id),
