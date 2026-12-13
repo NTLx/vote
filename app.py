@@ -58,6 +58,7 @@ POLL_STATUS = """
     p.is_open AND (p.deadline IS NULL OR p.deadline >= :today) AS accepting_votes
 """
 POLL_ACTIVITY_ORDER = "accepting_votes DESC, CASE WHEN accepting_votes THEN p.last_activity_at END DESC, p.id DESC"
+OPTION_ORDER = "CASE WHEN {alias}.id < 0 THEN 1 ELSE 0 END, CASE WHEN {alias}.id < 0 THEN -{alias}.id ELSE {alias}.id END"
 POLL_SCOPES = {
     # Only the administrator could create polls without a recorded creator ID.
     "created": "(p.creator_id = :voter_id OR (:admin_active AND p.creator_id IS NULL))",
@@ -469,13 +470,13 @@ def index(poll_id=None):
     participants = set()
     if poll:
         for row in db.execute(
-            """
+            f"""
             SELECT o.id, o.label, o.status_type, o.status_text, s.voter_id, v.nickname
             FROM options AS o
             LEFT JOIN selections AS s ON s.option_id = o.id
             LEFT JOIN voters AS v ON v.id = s.voter_id
             WHERE o.poll_id = ?
-            ORDER BY o.id, s.id
+            ORDER BY {OPTION_ORDER.format(alias="o")}, s.id
             """,
             (poll["id"],),
         ):
@@ -738,7 +739,10 @@ def vote(poll_id):
             return redirect(destination, code=303)
         allowed = {
             row["id"]: row["label"]
-            for row in db.execute("SELECT id, label FROM options WHERE poll_id = ?", (poll_id,))
+            for row in db.execute(
+                f"SELECT o.id, o.label FROM options AS o WHERE o.poll_id = ? ORDER BY {OPTION_ORDER.format(alias='o')}",
+                (poll_id,),
+            )
         }
         if not choices <= allowed.keys() or (poll["mode"] == "single" and len(choices) > 1):
             abort(400, "选项无效，请刷新后重试。")
@@ -753,8 +757,8 @@ def vote(poll_id):
                 (poll_id, voter["id"]),
             )
         }
-        added = sorted(choices - previous)
-        removed = sorted(previous - choices)
+        added = [option_id for option_id in allowed if option_id in choices - previous]
+        removed = [option_id for option_id in allowed if option_id in previous - choices]
         # Keep existing rows so unchanged options retain their original order.
         db.executemany(
             "DELETE FROM selections WHERE option_id = ? AND voter_id = ?",
@@ -805,7 +809,10 @@ def split_poll(poll_id):
     db = database()
     with db:
         db.execute("BEGIN")
-        options = db.execute("SELECT id, label FROM options WHERE poll_id = ? ORDER BY id", (poll_id,)).fetchall()
+        options = db.execute(
+            f"SELECT o.id, o.label FROM options AS o WHERE o.poll_id = ? ORDER BY {OPTION_ORDER.format(alias='o')}",
+            (poll_id,),
+        ).fetchall()
         if not options:
             abort(404)
         votes = db.execute(
@@ -1152,7 +1159,8 @@ def edit_poll(poll_id):
         if not can_edit_poll(poll, voter):
             abort(403, "只有投票创建人或管理员可以编辑此投票。")
         options = db.execute(
-            "SELECT id, label, status_type, status_text FROM options WHERE poll_id = ? ORDER BY id",
+            f"SELECT o.id, o.label, o.status_type, o.status_text FROM options AS o "
+            f"WHERE o.poll_id = ? ORDER BY {OPTION_ORDER.format(alias='o')}",
             (poll_id,),
         ).fetchall()
         if not poll["accepting_votes"]:
@@ -1261,7 +1269,7 @@ def update_activity_week(poll_id):
     return redirect(url_for("edit_poll", poll_id=poll_id, source=source), code=303)
 
 
-@app.route("/polls/<int:poll_id>/options/<int:option_id>/delete", methods=["GET", "POST"])
+@app.route("/polls/<int:poll_id>/options/<int(signed=True):option_id>/delete", methods=["GET", "POST"])
 def delete_poll_option(poll_id, option_id):
     if option_id > 2**63 - 1:
         abort(404)
@@ -1321,7 +1329,8 @@ def update_option_statuses(poll_id):
         if not can_edit_poll(poll, voter):
             abort(403, "只有投票创建人或管理员可以编辑此投票。")
         options = db.execute(
-            "SELECT id, label, status_type, status_text FROM options WHERE poll_id = ? ORDER BY id",
+            f"SELECT o.id, o.label, o.status_type, o.status_text FROM options AS o "
+            f"WHERE o.poll_id = ? ORDER BY {OPTION_ORDER.format(alias='o')}",
             (poll_id,),
         ).fetchall()
         if any(f"status_{option['id']}" not in request.form for option in options):

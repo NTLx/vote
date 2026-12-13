@@ -587,6 +587,8 @@ class OptionStatusRoutesTest(unittest.TestCase):
             {row[0] for row in db.execute("SELECT id FROM options WHERE poll_id = 2")},
             {-1, -2},
         )
+        poll_html = self.client.get("/polls/2").get_data(as_text=True)
+        self.assertLess(poll_html.index("Court D"), poll_html.index("Court E"))
 
     def test_invalid_activity_week_does_not_create_poll(self):
         self.authenticate()
@@ -773,6 +775,22 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertIsNotNone(new_option)
         self.assertLess(new_option[0], 0)
         self.assertNotEqual(new_option[0], 12)
+
+        poll_html = self.client.get("/polls/1").get_data(as_text=True)
+        self.assertLess(poll_html.index("Court A"), poll_html.index("Court B"))
+        self.assertLess(poll_html.index("Court B"), poll_html.index("Court D"))
+        editor_html = self.client.get("/polls/1/edit").get_data(as_text=True)
+        self.assertLess(editor_html.index("Court A"), editor_html.index("Court B"))
+        self.assertLess(editor_html.index("Court B"), editor_html.index("Court D"))
+
+        negative_delete_path = f"/polls/1/options/{new_option[0]}/delete"
+        confirmation = self.client.get(negative_delete_path)
+        self.assertEqual(confirmation.status_code, 200)
+        deleted_new_option = self.client.post(negative_delete_path, data={
+            "csrf": "test-csrf", "confirm": "delete",
+            "expected_vote_count": "0", "expected_option_label": "Court D",
+        })
+        self.assertEqual(deleted_new_option.status_code, 303)
 
         self.authenticate("stranger")
         stale_vote = self.client.post(
