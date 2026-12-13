@@ -857,6 +857,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.authenticate()
         self.assertEqual(self.client.get("/polls/1/options/999/delete").status_code, 404)
         self.assertEqual(self.client.get("/polls/1/options/9223372036854775808/delete").status_code, 404)
+        self.assertEqual(self.client.get("/polls/1/options/-9223372036854775809/delete").status_code, 404)
         with sqlite3.connect(vote_app.DATABASE) as db:
             db.execute("UPDATE polls SET is_open = 0 WHERE id = 1")
         self.assertEqual(self.client.get("/polls/1/options/10/delete").status_code, 403)

@@ -1271,7 +1271,7 @@ def update_activity_week(poll_id):
 
 @app.route("/polls/<int:poll_id>/options/<int(signed=True):option_id>/delete", methods=["GET", "POST"])
 def delete_poll_option(poll_id, option_id):
-    if option_id > 2**63 - 1:
+    if not -(2**63) <= option_id <= 2**63 - 1:
         abort(404)
     source = "dashboard" if request.args.get("source") == "dashboard" else None
     db = database()
