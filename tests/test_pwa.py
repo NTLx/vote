@@ -800,7 +800,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertEqual(stale_vote.status_code, 400)
         with sqlite3.connect(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 12").fetchone()[0], 0)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM options WHERE id = ?", (new_option[0],)).fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM options WHERE id = ?", (new_option[0],)).fetchone()[0], 0)
 
     def test_option_deletion_rechecks_vote_count_and_option_label_before_commit(self):
         self.authenticate()
