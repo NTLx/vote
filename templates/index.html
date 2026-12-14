@@ -54,7 +54,7 @@
                 {% if poll.description %}<p class="description">{{ poll.description }}</p>{% endif %}
                 <div class="heading-actions ballot-actions">
                     <a class="button quiet" href="{{ url_for('poll_history', poll_id=poll.id) }}">{{ t('查看修改记录') }}</a>
-                    {% if can_edit %}<a class="button secondary-button edit-poll" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票' if poll.accepting_votes else '调整活动周与截止日期') }}</a>{% endif %}
+                    {% if can_edit %}<a class="button secondary-button" href="{{ url_for('edit_poll', poll_id=poll.id) }}">{{ t('编辑投票' if poll.accepting_votes else '调整活动周与截止日期') }}</a>{% endif %}
                 </div>
             </header>
 
