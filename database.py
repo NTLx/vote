@@ -4,6 +4,7 @@ https://github.com/tursodatabase/libsql/blob/main/docs/HRANA_3_SPEC.md
 Each remote connection owns a server stream; ambiguous writes are never retried.
 """
 import base64
+import http.client
 import json
 import os
 import re
@@ -42,7 +43,12 @@ class Row:
         return self.columns
 
     def __getitem__(self, key):
-        return self.values[self.columns.index(key) if isinstance(key, str) else key]
+        if isinstance(key, str):
+            try:
+                key = self.columns.index(key)
+            except ValueError:
+                raise IndexError("No such column") from None
+        return self.values[key]
 
     def __iter__(self):
         return iter(self.values)
@@ -99,7 +105,7 @@ class Result:
     def __init__(self, data):
         columns = [col["name"] for col in data["cols"]]
         self.rows = iter(Row(columns, [decode(v) for v in row]) for row in data["rows"])
-        self.rowcount = data["affected_row_count"]
+        self.rowcount = int(data["affected_row_count"])
 
     def __iter__(self):
         return self.rows
@@ -179,7 +185,7 @@ class RemoteConnection:
             if len(results) != len(requests):
                 raise ValueError("Incomplete remote SQL response")
             return results
-        except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, RuntimeError):
             # Never replay an ambiguous write or continue a transaction on
             # a new stream after a transport failure.
             self.closed = True
