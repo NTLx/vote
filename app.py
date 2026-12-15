@@ -17,7 +17,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from database import connect as connect_database, remote_settings
 from i18n import ENGLISH, language, template_language
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 app.config.update(
     SECRET_KEY=os.environ["SECRET_KEY"],
     SESSION_COOKIE_NAME="vote_session",
@@ -40,7 +40,7 @@ def resolve_build_id():
 
     root = Path(__file__).resolve().parent
     digest = hashlib.sha256()
-    for relative in ("app.py", "database.py", "i18n.py", "translations.json", "templates", "static"):
+    for relative in ("app.py", "database.py", "i18n.py", "translations.json", "templates", "public/static"):
         target = root / relative
         candidates = [target] if target.is_file() else sorted(
             path for path in target.rglob("*") if path.is_file()

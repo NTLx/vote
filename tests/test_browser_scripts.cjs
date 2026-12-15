@@ -4,8 +4,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const workerSource = fs.readFileSync(path.join(__dirname, "../static/service-worker.js"), "utf8");
-const languageSource = fs.readFileSync(path.join(__dirname, "../static/language.js"), "utf8");
+const workerSource = fs.readFileSync(path.join(__dirname, "../public/static/service-worker.js"), "utf8");
+const languageSource = fs.readFileSync(path.join(__dirname, "../public/static/language.js"), "utf8");
 
 function loadWorker(workerBuild, serverBuild) {
     const listeners = new Map();

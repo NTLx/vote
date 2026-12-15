@@ -32,8 +32,8 @@ jobs:
 
       - name: Check JavaScript syntax
         run: |
-          node --check static/pwa.js
-          node --check static/service-worker.js
+          node --check public/static/pwa.js
+          node --check public/static/service-worker.js
           node --test tests/test_browser_scripts.cjs
 
       - name: Build Docker image
@@ -90,7 +90,9 @@ jobs:
       - name: Run the same application suite against real libSQL
         run: python -m unittest discover -s tests -v
 
-      - name: Check Vercel static build
+      - name: Verify canonical Vercel public assets
         run: |
-          python -c 'import json, subprocess; subprocess.run(json.load(open("vercel.json"))["buildCommand"], shell=True, check=True)'
-          diff -qr static public/static
+          test -f public/static/manifest.webmanifest
+          test -f public/static/service-worker.js
+          test -f public/static/pwa.js
+          test ! -d static

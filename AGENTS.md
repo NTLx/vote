@@ -5,8 +5,8 @@
 ## 按任务查阅
 
 - 改产品行为或核对验收标准，读 [项目需求与约束](项目需求与约束.md) 的相关章节。第 8 节记录需求演变，现行规则在正文。
-- 改投票、账号或管理功能，从 [app.py](app.py)、[schema.sql](schema.sql) 和 [templates/](templates/) 入手。应用双语文案在 [translations.json](translations.json)，交互与样式在 [static/](static/)。
-- 改 AA 计算，读需求第 5.1 节和 [AA 脚本](static/split.js)。改记分牌布局或交互，读需求第 5.2 节及 [记分牌模板](templates/scoreboard.html)、[样式](static/scoreboard.css) 和 [脚本](static/scoreboard.js)。
+- 改投票、账号或管理功能，从 [app.py](app.py)、[schema.sql](schema.sql) 和 [templates/](templates/) 入手。应用双语文案在 [translations.json](translations.json)，交互与样式在 [public/static/](public/static/)。
+- 改 AA 计算，读需求第 5.1 节和 [AA 脚本](public/static/split.js)。改记分牌布局或交互，读需求第 5.2 节及 [记分牌模板](templates/scoreboard.html)、[样式](public/static/scoreboard.css) 和 [脚本](public/static/scoreboard.js)。
 - 改官网内容或交互，编辑独立的 [docs/index.html](docs/index.html)。用户操作或提示变化时，同步 [中文 README](README.md)、[英文 README](README_EN.md) 和官网使用说明。
 - 部署、排障或发布镜像，先读 [README](README.md) 的相应章节，再核对 [Dockerfile](Dockerfile)、[Compose 示例](compose.example.yaml) 、[镜像工作流](.github/workflows/docker-image.yml) 或 [Vercel 配置](vercel.json)；数据库接口见 [database.py](database.py)。
 
