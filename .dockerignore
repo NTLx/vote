@@ -4,3 +4,7 @@
 data
 __pycache__
 *.pyc
+public/
+.vercel/
+.env.*
+!.env.example

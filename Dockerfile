@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 VOTE_BUILD_ID=${VOTE_BUILD_ID}
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py i18n.py translations.json schema.sql ./
+COPY app.py database.py i18n.py translations.json schema.sql ./
 COPY templates/ templates/
 COPY static/ static/
 USER 1000:1000

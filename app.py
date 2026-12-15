@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import os
 import secrets
 import sqlite3
@@ -13,6 +14,7 @@ from zoneinfo import ZoneInfo
 from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from database import connect as connect_database, remote_settings
 from i18n import ENGLISH, language, template_language
 
 app = Flask(__name__)
@@ -20,6 +22,7 @@ app.config.update(
     SECRET_KEY=os.environ["SECRET_KEY"],
     SESSION_COOKIE_NAME="vote_session",
     SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SECURE=os.environ.get("VERCEL") == "1",
     SESSION_COOKIE_SAMESITE="Lax",
     PERMANENT_SESSION_LIFETIME=timedelta(days=365),
     MAX_CONTENT_LENGTH=32 * 1024,
@@ -31,13 +34,13 @@ PUBLIC_ORIGIN = os.environ.get("VOTE_PUBLIC_ORIGIN", "").rstrip("/")
 
 
 def resolve_build_id():
-    configured = os.environ.get("VOTE_BUILD_ID", "").strip()
+    configured = (os.environ.get("VOTE_BUILD_ID") or os.environ.get("VERCEL_GIT_COMMIT_SHA") or "").strip()
     if configured:
         return configured
 
     root = Path(__file__).resolve().parent
     digest = hashlib.sha256()
-    for relative in ("app.py", "i18n.py", "translations.json", "templates", "static"):
+    for relative in ("app.py", "database.py", "i18n.py", "translations.json", "templates", "static"):
         target = root / relative
         candidates = [target] if target.is_file() else sorted(
             path for path in target.rglob("*") if path.is_file()
@@ -82,10 +85,7 @@ if not ADMIN_USERNAME or not ADMIN_PASSWORD or not app.secret_key:
 
 
 def connect():
-    db = sqlite3.connect(DATABASE, timeout=10)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA foreign_keys = ON")
-    return db
+    return connect_database(DATABASE)
 
 
 def ensure_option_status_columns(db):
@@ -113,10 +113,15 @@ def ensure_activity_week_column(db):
 
 
 with closing(connect()) as initial_db:
-    initial_db.execute("PRAGMA journal_mode = WAL")
-    initial_db.executescript(Path(__file__).with_name("schema.sql").read_text())
+    schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
+    remote = remote_settings() is not None
+    if not remote:
+        initial_db.execute("PRAGMA journal_mode = WAL")
+        initial_db.executescript(schema)
     with initial_db:
         initial_db.execute("BEGIN IMMEDIATE")
+        if remote:
+            initial_db.executescript(schema)
         ensure_option_status_columns(initial_db)
         ensure_activity_week_column(initial_db)
         columns = {row["name"] for row in initial_db.execute("PRAGMA table_info(voters)")}
@@ -560,6 +565,7 @@ def voter_account(action):
             account["password_hash"], password
         ):
             with db:
+                db.execute("BEGIN IMMEDIATE")
                 result = db.execute(
                     f"UPDATE voters SET last_login_at = {SQL_NOW} WHERE id = ? AND auth_version = ?",
                     (account["id"], account["auth_version"]),
@@ -572,6 +578,7 @@ def voter_account(action):
     elif action == "set-password":
         password_hash = generate_password_hash(password)
         with db:
+            db.execute("BEGIN IMMEDIATE")
             result = db.execute(
                 f"UPDATE voters SET password_hash = ?, last_login_at = {SQL_NOW} "
                 "WHERE id = ? AND password_hash IS NULL",
@@ -587,6 +594,7 @@ def voter_account(action):
         voter_id = secrets.token_urlsafe(24)
         password_hash = generate_password_hash(password)
         with db:
+            db.execute("BEGIN IMMEDIATE")
             result = db.execute(
                 f"""
                 INSERT INTO voters (id, nickname, nickname_key, password_hash, registered_at, last_login_at)
@@ -696,6 +704,7 @@ def change_password():
             flash("当前密码不正确。", "error")
         else:
             with db:
+                db.execute("BEGIN IMMEDIATE")
                 result = db.execute(
                     """
                     UPDATE voters SET password_hash = ?, auth_version = auth_version + 1
@@ -880,14 +889,10 @@ def admin():
         if field in filters:
             filters[field] = nicknames.get(nickname_key(filters[field]), filters[field])
     conditions = [visibility]
-    if "keyword" in filters:
-        params["keyword"] = nickname_key(filters["keyword"])
-        db.create_function("fold_text", 1, nickname_key, deterministic=True)
-        conditions.append("""
-            (instr(fold_text(p.title), :keyword) OR instr(fold_text(p.description), :keyword)
-             OR EXISTS (SELECT 1 FROM options AS match_option
-                        WHERE match_option.poll_id = p.id AND instr(fold_text(match_option.label), :keyword)))
-        """)
+    # Remote SQL cannot register Python UDFs. Preserve Unicode normalization
+    # for both backends after SQL has applied visibility and other filters.
+    keyword = nickname_key(filters["keyword"]) if "keyword" in filters else None
+    keyword_column = ", json_group_array(DISTINCT o.label) AS keyword_labels" if keyword is not None else ""
     if "creator" in filters:
         conditions.append("v.nickname_key = :creator")
         params["creator"] = nickname_key(filters["creator"])
@@ -918,6 +923,7 @@ def admin():
     polls = db.execute(
         f"""
         SELECT p.*, v.nickname AS creator, {POLL_STATUS}, COUNT(DISTINCT s.voter_id) AS participants
+            {keyword_column}
         FROM polls AS p
         LEFT JOIN voters AS v ON v.id = p.creator_id
         LEFT JOIN options AS o ON o.poll_id = p.id
@@ -927,6 +933,13 @@ def admin():
         """,
         params,
     ).fetchall()
+    if keyword is not None:
+        polls = [
+            poll for poll in polls
+            if any(keyword in nickname_key(value) for value in (
+                poll["title"], poll["description"], *json.loads(poll["keyword_labels"])
+            ) if value is not None)
+        ]
     manageable_ids = {poll["id"] for poll in polls if can_edit_poll(poll, voter)}
     return render_template(
         "admin.html", polls=polls, filters=filters, orders=orders, users=users, manageable_ids=manageable_ids,
@@ -1544,6 +1557,7 @@ def admin_reset_password(voter_id):
         new_password = secrets.token_urlsafe(18)
         password_hash = generate_password_hash(new_password)
         with db:
+            db.execute("BEGIN IMMEDIATE")
             voter = db.execute(
                 """
                 UPDATE voters SET password_hash = ?, auth_version = auth_version + 1
