@@ -5,7 +5,9 @@ Real-server checks are enabled only for the disposable loopback CI service.
 import os
 import sqlite3
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from threading import Barrier
 from unittest.mock import patch
 
 from database import RemoteConnection, Row, checked_url, decode, encode, remote_settings, statement
@@ -96,3 +98,23 @@ class RemoteDatabaseTest(unittest.TestCase):
                 db.execute("INSERT INTO contract_guard VALUES (1)")
         with closing(self.connection()) as verifier:
             self.assertEqual(verifier.execute("SELECT COUNT(*) FROM contract_guard").fetchone()[0], 0)
+
+    def test_independent_streams_allocate_distinct_ids(self):
+        with closing(self.connection()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("CREATE TABLE IF NOT EXISTS contract_sequence (id INTEGER PRIMARY KEY, last_id INTEGER NOT NULL)")
+            db.execute("INSERT OR REPLACE INTO contract_sequence VALUES (1, 0)")
+        barrier = Barrier(2)
+
+        def allocate():
+            with closing(self.connection()) as db:
+                barrier.wait(timeout=5)
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    return db.execute("UPDATE contract_sequence SET last_id = last_id - 1 WHERE id = 1 RETURNING last_id").fetchone()[0]
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            ids = list(executor.map(lambda _: allocate(), range(2)))
+        self.assertEqual(set(ids), {-1, -2})
+        with closing(self.connection()) as db:
+            self.assertEqual(db.execute("SELECT last_id FROM contract_sequence").fetchone()[0], -2)

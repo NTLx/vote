@@ -633,15 +633,24 @@ class OptionStatusRoutesTest(unittest.TestCase):
         with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT activity_week_start FROM polls WHERE id = 2").fetchone()[0], current.isoformat())
             event = db.execute("SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 2").fetchone()
+            self.assertEqual(
+                {row[0] for row in db.execute("SELECT id FROM options WHERE poll_id = 2")},
+                {-1, -2},
+            )
         self.assertEqual(event[0], "created")
         self.assertIn("活动周", event[1])
         self.assertIn("activity week:", event[2])
-        self.assertEqual(
-            {row[0] for row in db.execute("SELECT id FROM options WHERE poll_id = 2")},
-            {-1, -2},
-        )
         poll_html = self.client.get("/polls/2").get_data(as_text=True)
         self.assertLess(poll_html.index("Court D"), poll_html.index("Court E"))
+
+    def test_management_keyword_matches_unicode_normalized_option(self):
+        self.authenticate()
+        response = self.client.get("/admin", query_string={"keyword": "ＣＯＵＲＴ　Ａ"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Practice poll", response.get_data(as_text=True))
+        response = self.client.get("/admin", query_string={"keyword": "no-such-option"})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Practice poll", response.get_data(as_text=True))
 
     def test_invalid_activity_week_does_not_create_poll(self):
         self.authenticate()
