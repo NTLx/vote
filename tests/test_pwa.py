@@ -1,6 +1,8 @@
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import closing, contextmanager
@@ -256,6 +258,48 @@ class OptionStatusRoutesTest(unittest.TestCase):
             return db.execute(
                 "SELECT id, status_type, status_text FROM options ORDER BY id"
             ).fetchall()
+
+    def test_account_registration_login_and_password_change(self):
+        client = app.test_client()
+
+        def post(path, **data):
+            with client.session_transaction() as session:
+                session.setdefault("csrf", "test-csrf")
+                data["csrf"] = session["csrf"]
+            return client.post(path, data=data)
+
+        self.assertEqual(post("/account/register", nickname="New Member", password="initial-password").status_code, 303)
+        with client.session_transaction() as session:
+            voter_id = session["voter_id"]
+        self.assertEqual(post("/account/logout").status_code, 303)
+        self.assertEqual(post("/account/register", nickname="ＮＥＷ　ＭＥＭＢＥＲ", password="another-password").status_code, 422)
+        self.assertEqual(post("/account/login", nickname="new member", password="initial-password").status_code, 303)
+        self.assertEqual(post("/account/password", current_password="initial-password", new_password="updated-password", confirm_password="updated-password").status_code, 303)
+        self.assertEqual(post("/account/logout").status_code, 303)
+        self.assertEqual(post("/account/login", nickname="New Member", password="initial-password").status_code, 422)
+        self.assertEqual(post("/account/login", nickname="New Member", password="updated-password").status_code, 303)
+        with client.session_transaction() as session:
+            self.assertEqual(session["voter_id"], voter_id)
+            self.assertEqual(session["voter_auth_version"], 1)
+        with fixture_database(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM voters WHERE nickname_key = ?", ("new member",)).fetchone()[0], 1)
+
+    def test_database_survives_new_application_process_and_aa_read(self):
+        before = app.test_client().get("/aa/polls/1")
+        self.assertEqual(before.status_code, 200)
+        self.assertEqual(len(before.json["options"]), 3)
+        self.assertTrue(before.json["votes"])
+        # Re-import the application in a fresh process against the same
+        # disposable database; startup migrations must retain the data.
+        subprocess.run(
+            [sys.executable, "-c", "import app; assert app.app.test_client().get('/healthz').status_code == 200"],
+            cwd=Path(__file__).resolve().parents[1],
+            env={**os.environ, "VOTE_DATABASE": str(vote_app.DATABASE)},
+            check=True, timeout=30,
+        )
+        after = app.test_client().get("/aa/polls/1")
+        self.assertEqual(after.status_code, 200)
+        self.assertEqual(after.json, before.json)
 
     def test_creator_can_set_statuses_and_public_badges_do_not_change_votes_or_activity(self):
         self.authenticate()
