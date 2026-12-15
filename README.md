@@ -18,7 +18,7 @@
 
 ## Vercel 一键部署
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote&env=ADMIN_USERNAME%2CADMIN_PASSWORD%2CSECRET_KEY&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote&env=ADMIN_USERNAME%2CADMIN_PASSWORD%2CSECRET_KEY&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D&envLink=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote%23vercel-%E4%B8%80%E9%94%AE%E9%83%A8%E7%BD%B2)
 
 不需要自备服务器。Vercel 运行 Flask 应用，Turso（libSQL）保存业务数据，静态资源由 Vercel CDN 提供。
 

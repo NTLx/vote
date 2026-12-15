@@ -18,7 +18,7 @@ Select **Vote Together** next to the check mark in the upper-left corner of any 
 
 ## One-click Vercel deployment
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote&env=ADMIN_USERNAME%2CADMIN_PASSWORD%2CSECRET_KEY&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote&env=ADMIN_USERNAME%2CADMIN_PASSWORD%2CSECRET_KEY&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D&envLink=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote%23vercel-%E4%B8%80%E9%94%AE%E9%83%A8%E7%BD%B2)
 
 No dedicated server is required. Vercel runs the Flask application and serves static assets through its CDN; Turso (libSQL) persists application data.
 
