@@ -16,6 +16,29 @@ Polls, accounts, voter lists for bill splitting, and management require the serv
 
 Select **Vote Together** next to the check mark in the upper-left corner of any app page, including poll details, account pages, management, Bill splitter, and Scoreboard. The home page opens the first poll in the activity-week grouping: this week, future weeks, unassigned polls, then the collapsed archive. If the scoreboard is in full screen, select **Exit full screen** first, then select **Vote Together**.
 
+## One-click Vercel deployment
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote&env=ADMIN_USERNAME%2CADMIN_PASSWORD%2CSECRET_KEY&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+No dedicated server is required. Vercel runs the Flask application and serves static assets through its CDN; Turso (libSQL) persists application data.
+
+1. Click the button to import the repository into your GitHub and Vercel accounts. Connect or create a Turso database using the Marketplace integration.
+2. Configure the following environment variables. The Turso integration supplies the database connection variables; confirm they are present before deployment.
+3. Deploy, open the provided HTTPS URL, check `/healthz`, then register an account, create a poll, and install the PWA.
+
+| Environment variable | Purpose |
+| --- | --- |
+| `ADMIN_USERNAME` | Administrator login name |
+| `ADMIN_PASSWORD` | Strong independent random administrator password |
+| `SECRET_KEY` | Separate persistent random session key (e.g. `openssl rand -hex 32`) |
+| `TURSO_DATABASE_URL` | Turso database URL (`libsql://` or HTTPS) |
+| `TURSO_AUTH_TOKEN` | Read/write database credential |
+| `VOTE_PUBLIC_ORIGIN` (optional) | Canonical HTTPS origin for shared links |
+
+If Turso is already installed, you can also import the repository in Vercel, use its Flask framework preset and repository root, connect your database, and configure the variables above. Never commit credentials. Vercel does not use a persistent local database file; missing database configuration prevents startup. The application initializes its schema automatically and retains data on upgrades. Use separate databases and secrets for Preview and Production. Keep the production database and session key unchanged on redeployment.
+
+Docker and Vercel are two deployment options for the same application. They use independent databases by default; data migration and synchronization are not automatic. Usage limits and costs depend on the selected Vercel and Turso plans.
+
 ## Deploy with Docker Compose
 
 For a first-time deployment on a Linux host, clone the repository and create a local `compose.yaml` and `.env` from the examples. Set `ADMIN_PASSWORD` and `SECRET_KEY` in `.env` to separate random values. Set `VOTE_UID` and `VOTE_GID` to the host user and group that own `./data`. Both default to 1000.

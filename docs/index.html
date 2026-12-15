@@ -491,7 +491,7 @@
         <p class="lead" data-en="Pick a time with a poll, keep score during the match, and split court fees afterward. Host the tools together for your group.">投票选时间，开赛后用全屏记分牌记分，结束后用 AA 计算器分摊场地费。三个工具可部署在同一个站点。</p>
         <div class="hero-actions">
           <a class="button primary" href="#guide"><span data-en="Read the user guide">查看使用说明</span><span class="arrow" aria-hidden="true">→</span></a>
-          <a class="button" href="#deploy" data-en="Deploy on your server">部署到自己的服务器</a>
+          <a class="button" href="#deploy" data-en="Deploy your own instance">部署自己的站点</a>
         </div>
       </div>
       <div class="demo-stage" aria-label="投票演示" data-en-aria-label="Voting demo">
@@ -639,8 +639,13 @@
       </svg>
       <div class="container columns">
         <div class="deploy-copy">
-          <p class="section-kicker" data-en="03 / YOUR OWN SERVER">03 / 自行部署</p>
-          <h2 id="deploy-title" data-en="Deploy with Docker">Docker 部署</h2>
+          <p class="section-kicker" data-en="03 / DEPLOY YOUR WAY">03 / 自行部署</p>
+          <h2 id="deploy-title" data-en="Two ways to deploy">两种部署方式</h2>
+          <h3 data-en="Vercel + Turso">Vercel + Turso</h3>
+          <p class="deploy-note" data-en="Deploy without a dedicated server. Connect a Turso database, set independent administrator credentials and a session key, and start using your HTTPS site.">无需自备服务器。连接 Turso 数据库，设置独立的管理员凭据和会话密钥，即可使用 HTTPS 站点。</p>
+          <p class="deploy-note"><a class="button" href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote&amp;env=ADMIN_USERNAME%2CADMIN_PASSWORD%2CSECRET_KEY&amp;stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D" data-en="Deploy with Vercel">一键部署到 Vercel</a></p>
+          <p class="deploy-note"><a class="repo-link" href="https://github.com/NTLx/vote#vercel-一键部署" data-en-href="https://github.com/NTLx/vote/blob/main/README_EN.md#one-click-vercel-deployment" data-en="Vercel deployment guide">Vercel 部署说明</a></p>
+          <h3 data-en="Docker Compose">Docker Compose</h3>
           <p class="section-intro"><span data-en="Install Docker Compose on a Linux host and start from the sample configuration. SQLite stores its data in the local">准备好 Docker Compose，在 Linux 主机上从示例文件开始。SQLite 数据会保存在本地</span> <code>./data</code> <span data-en="directory.">目录。</span></p>
           <p class="deploy-note"><span data-en="Before first launch, open">首次启动前，在</span> <code>.env</code> <span data-en="and set">中设置</span> <code>ADMIN_PASSWORD</code> <span data-en="and">和</span> <code>SECRET_KEY</code><span data-en=" using separate random values. After starting, open ">，两者使用独立的随机值。启动后在本机打开 </span><code>http://localhost:56789/</code><span data-en=" on your machine.">。</span></p>
           <p class="deploy-note"><span data-en="The image">镜像</span> <code>ghcr.io/ntlx/vote:latest</code> <span data-en="follows the main branch. Pin a release using its Git tag, for example">随主分支更新。要固定正式版本，请使用对应的 Git 标签，例如</span> <code>ghcr.io/ntlx/vote:v2.0.0</code><span data-en=". Both tags support Linux amd64 and arm64.">。两种标签均支持 Linux amd64 和 arm64。</span></p>

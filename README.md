@@ -16,6 +16,29 @@
 
 在投票详情、账号、管理、AA 计算器或记分牌页面，点击左上角带勾号的 **「一起投票」**，即可回到应用默认首页。首页按活动周分组打开第一项：本周、未来周次、未设置活动周，最后是折叠的历史接龙。记分牌处于全屏时，先点「退出全屏」，再点左上角「一起投票」。
 
+## Vercel 一键部署
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FNTLx%2Fvote&env=ADMIN_USERNAME%2CADMIN_PASSWORD%2CSECRET_KEY&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22tursocloud%22%2C%22productSlug%22%3A%22database%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+不需要自备服务器。Vercel 运行 Flask 应用，Turso（libSQL）保存业务数据，静态资源由 Vercel CDN 提供。
+
+1. 点击上方按钮，将仓库导入自己的 GitHub 和 Vercel 账户，按提示连接或创建 Turso 数据库（Marketplace 集成）。
+2. 设置以下环境变量；数据库连接变量由 Turso 集成提供，部署前确认已注入。
+3. 完成部署，打开 Vercel 提供的 HTTPS 地址，访问 `/healthz` 检查数据库连接，再注册账号、创建投票和安装 PWA。
+
+| 环境变量 | 用途 |
+| --- | --- |
+| `ADMIN_USERNAME` | 自选管理员登录名 |
+| `ADMIN_PASSWORD` | 独立的强随机管理员密码 |
+| `SECRET_KEY` | 独立且长期保留的随机会话密钥，可用 `openssl rand -hex 32` 生成 |
+| `TURSO_DATABASE_URL` | Turso 数据库连接地址（`libsql://` 或 HTTPS） |
+| `TURSO_AUTH_TOKEN` | 对应数据库的读写凭据 |
+| `VOTE_PUBLIC_ORIGIN`（可选） | 分享链接使用的正式 HTTPS 地址 |
+
+已安装 Turso 集成的用户也可在 Vercel 导入仓库，使用自动识别的 Flask 框架和根目录，连接数据库并配置上述变量。不要将凭据提交到 Git。Vercel 不使用本地持久化文件，数据库连接配置缺失时应用拒绝启动；首次运行自动初始化数据表，升级保留数据。Preview 与 Production 必须使用不同的数据库和密钥，避免测试污染正式数据。重新部署时保持正式数据库和会话密钥不变。
+
+Docker 与 Vercel 是同一应用的两种部署选择，默认使用独立数据库，不会自动迁移或同步数据。Vercel 和 Turso 的用量、套餐及费用以各平台实际配置为准。
+
 ## Docker Compose 部署
 
 首次部署时，在 Linux 主机上克隆仓库，从示例创建本地 `compose.yaml` 和 `.env`，再为 `.env` 中的 `ADMIN_PASSWORD` 和 `SECRET_KEY` 分别填入独立的随机值。将 `VOTE_UID` 和 `VOTE_GID` 设为拥有 `./data` 的宿主机用户和组 ID，默认均为 1000。

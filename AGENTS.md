@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓库包含一起投票应用（Flask、Jinja、SQLite 和原生 JavaScript）和独立的 GitHub Pages 官网。
+本仓库包含一起投票应用（Flask、Jinja、SQLite / Turso（libSQL）和原生 JavaScript）和独立的 GitHub Pages 官网。
 
 ## 按任务查阅
 
@@ -8,7 +8,7 @@
 - 改投票、账号或管理功能，从 [app.py](app.py)、[schema.sql](schema.sql) 和 [templates/](templates/) 入手。应用双语文案在 [translations.json](translations.json)，交互与样式在 [static/](static/)。
 - 改 AA 计算，读需求第 5.1 节和 [AA 脚本](static/split.js)。改记分牌布局或交互，读需求第 5.2 节及 [记分牌模板](templates/scoreboard.html)、[样式](static/scoreboard.css) 和 [脚本](static/scoreboard.js)。
 - 改官网内容或交互，编辑独立的 [docs/index.html](docs/index.html)。用户操作或提示变化时，同步 [中文 README](README.md)、[英文 README](README_EN.md) 和官网使用说明。
-- 部署、排障或发布镜像，先读 [README](README.md) 的相应章节，再核对 [Dockerfile](Dockerfile)、[Compose 示例](compose.example.yaml) 或 [镜像工作流](.github/workflows/docker-image.yml)。
+- 部署、排障或发布镜像，先读 [README](README.md) 的相应章节，再核对 [Dockerfile](Dockerfile)、[Compose 示例](compose.example.yaml) 、[镜像工作流](.github/workflows/docker-image.yml) 或 [Vercel 配置](vercel.json)；数据库接口见 [database.py](database.py)。
 
 ## 执行约束
 
@@ -19,7 +19,7 @@
 
 ## 验证与发布
 
-- 完成前运行 `git diff --check`。应用改动用 `docker compose build` 验证构建。写入、删除、权限和迁移场景使用临时测试库，并核对最终记录。
+- 完成前运行 `git diff --check`。应用改动用 `docker compose build` 验证构建。写入、删除、权限和迁移场景使用临时测试库，并核对最终记录。数据库与业务逻辑变更应通过 SQLite 和真实临时 libSQL 两个 CI job，严禁将测试指向正式 Turso 数据库。
 - 改记分牌时，按需求第 9 节验证普通和全屏模式。布局变更核对横竖屏字形与按钮对齐。交互变更连测吹哨、点按加减分和滑动，确认每次操作都生效。
 - 部署应用后检查 `docker compose ps` 和 `curl -fsS http://127.0.0.1:56789/healthz`，再验证受影响的页面或操作。
 - 推送 `main` 会触发 GHCR 的 amd64/arm64 `latest` 构建，GitHub Pages 从 `main:/docs` 发布。交付涉及发布时，核对远端提交和对应的镜像或公开页面。
