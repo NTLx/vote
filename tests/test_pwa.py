@@ -1,8 +1,11 @@
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
+from contextlib import closing, contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -13,8 +16,60 @@ os.environ["ADMIN_PASSWORD"] = "test-admin-password"
 os.environ["VOTE_DATABASE"] = str(Path(TEST_ROOT.name) / "vote.sqlite3")
 os.environ["VOTE_BUILD_ID"] = "pwa-test-build"
 
+# The remote matrix may only use the ephemeral loopback CI server.
+REMOTE_TEST = os.environ.get("VOTE_TEST_REMOTE") == "1"
+if REMOTE_TEST:
+    if os.environ.get("TURSO_DATABASE_URL") != "http://127.0.0.1:8080":
+        raise RuntimeError("Remote tests require the isolated loopback libSQL server")
+elif os.environ.get("TURSO_DATABASE_URL") or os.environ.get("TURSO_AUTH_TOKEN") or os.environ.get("VERCEL") == "1":
+    raise RuntimeError("Refusing to run database fixtures against a configured deployment")
+
 import app as vote_app  # noqa: E402
 from app import app, ensure_option_status_columns  # noqa: E402
+
+
+class FixtureResult:
+    def __init__(self, result, row_factory):
+        self.result = result
+        self.row_factory = row_factory
+
+    def convert(self, row):
+        return row if row is None or self.row_factory else tuple(row)
+
+    def fetchone(self):
+        return self.convert(self.result.fetchone())
+
+    def fetchall(self):
+        return [self.convert(row) for row in self.result.fetchall()]
+
+    def __iter__(self):
+        return (self.convert(row) for row in self.result)
+
+
+class FixtureConnection:
+    def __init__(self, conn):
+        self.conn = conn
+        self.row_factory = None
+
+    def execute(self, sql, args=()):
+        return FixtureResult(self.conn.execute(sql, args), self.row_factory)
+
+    def executemany(self, sql, args):
+        return self.conn.executemany(sql, args)
+
+    def executescript(self, script):
+        return self.conn.executescript(script)
+
+
+@contextmanager
+def fixture_database(path):
+    if REMOTE_TEST:
+        with closing(vote_app.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            yield FixtureConnection(db)
+    else:
+        with closing(sqlite3.connect(path)) as db, db:
+            yield db
 
 
 class PwaRoutesTest(unittest.TestCase):
@@ -130,7 +185,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         cls.original_database = vote_app.DATABASE
         cls.database_path = Path(TEST_ROOT.name) / "option-status.sqlite3"
         vote_app.DATABASE = cls.database_path
-        with sqlite3.connect(cls.database_path) as db:
+        with fixture_database(cls.database_path) as db:
             schema = Path(__file__).resolve().parents[1] / "schema.sql"
             db.executescript(schema.read_text(encoding="utf-8"))
         cls.client = app.test_client()
@@ -141,7 +196,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
 
     def setUp(self):
         self.client.set_cookie("vote_language", "zh-CN")
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("DELETE FROM selections")
             db.execute("DELETE FROM options")
@@ -199,10 +254,52 @@ class OptionStatusRoutesTest(unittest.TestCase):
         return self.client.post("/polls/1/option-statuses", data=data)
 
     def option_rows(self):
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             return db.execute(
                 "SELECT id, status_type, status_text FROM options ORDER BY id"
             ).fetchall()
+
+    def test_account_registration_login_and_password_change(self):
+        client = app.test_client()
+
+        def post(path, **data):
+            with client.session_transaction() as session:
+                session.setdefault("csrf", "test-csrf")
+                data["csrf"] = session["csrf"]
+            return client.post(path, data=data)
+
+        self.assertEqual(post("/account/register", nickname="New Member", password="initial-password").status_code, 303)
+        with client.session_transaction() as session:
+            voter_id = session["voter_id"]
+        self.assertEqual(post("/account/logout").status_code, 303)
+        self.assertEqual(post("/account/register", nickname="ＮＥＷ　ＭＥＭＢＥＲ", password="another-password").status_code, 422)
+        self.assertEqual(post("/account/login", nickname="new member", password="initial-password").status_code, 303)
+        self.assertEqual(post("/account/password", current_password="initial-password", new_password="updated-password", confirm_password="updated-password").status_code, 303)
+        self.assertEqual(post("/account/logout").status_code, 303)
+        self.assertEqual(post("/account/login", nickname="New Member", password="initial-password").status_code, 422)
+        self.assertEqual(post("/account/login", nickname="New Member", password="updated-password").status_code, 303)
+        with client.session_transaction() as session:
+            self.assertEqual(session["voter_id"], voter_id)
+            self.assertEqual(session["voter_auth_version"], 1)
+        with fixture_database(vote_app.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM voters WHERE nickname_key = ?", ("new member",)).fetchone()[0], 1)
+
+    def test_database_survives_new_application_process_and_aa_read(self):
+        before = app.test_client().get("/aa/polls/1")
+        self.assertEqual(before.status_code, 200)
+        self.assertEqual(len(before.json["options"]), 3)
+        self.assertTrue(before.json["votes"])
+        # Re-import the application in a fresh process against the same
+        # disposable database; startup migrations must retain the data.
+        subprocess.run(
+            [sys.executable, "-c", "import app; assert app.app.test_client().get('/healthz').status_code == 200"],
+            cwd=Path(__file__).resolve().parents[1],
+            env={**os.environ, "VOTE_DATABASE": str(vote_app.DATABASE)},
+            check=True, timeout=30,
+        )
+        after = app.test_client().get("/aa/polls/1")
+        self.assertEqual(after.status_code, 200)
+        self.assertEqual(after.json, before.json)
 
     def test_creator_can_set_statuses_and_public_badges_do_not_change_votes_or_activity(self):
         self.authenticate()
@@ -221,7 +318,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             ],
         )
 
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM selections").fetchone()[0], 1)
             self.assertEqual(
                 db.execute("SELECT last_activity_at FROM polls WHERE id = 1").fetchone()[0],
@@ -250,7 +347,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertEqual(self.option_rows(), [(10, "", ""), (11, "", ""), (12, "", "")])
 
     def test_status_can_be_edited_after_poll_closes(self):
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("UPDATE polls SET is_open = 0 WHERE id = 1")
         self.authenticate()
         editor = self.client.get("/polls/1/edit")
@@ -336,7 +433,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "deadline": "",
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(
                 db.execute("SELECT label, status_type FROM options WHERE id = 10").fetchone(),
                 ("Court A renamed", "confirmed"),
@@ -372,7 +469,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "deadline": "2026-12-31",
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             event = db.execute(
                 """
                 SELECT poll_id, event_type, actor_name, description, description_en, created_at
@@ -388,7 +485,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
 
     def test_vote_changes_are_grouped_and_record_each_option(self):
         self.authenticate("stranger")
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("DELETE FROM selections WHERE voter_id = 'stranger'")
         submissions = (
             "csrf=test-csrf&option=10&option=12",
@@ -402,7 +499,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             )
             self.assertEqual(response.status_code, 303)
 
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             events = db.execute(
                 """
                 SELECT event_type, actor_name, description, description_en, created_at
@@ -433,7 +530,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "deadline": "",
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             events = db.execute(
                 "SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 1"
             ).fetchall()
@@ -453,7 +550,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         }
         self.assertEqual(self.post_statuses(statuses).status_code, 303)
         self.assertEqual(self.post_statuses(statuses).status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             events = db.execute(
                 "SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 1"
             ).fetchall()
@@ -473,7 +570,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             self.assertEqual(self.client.post("/admin/polls/manage", data={
                 "csrf": "test-csrf", "operation": operation,
             }).status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             events = db.execute(
                 "SELECT event_type, description FROM poll_activity WHERE poll_id = 1 ORDER BY id"
             ).fetchall()
@@ -484,7 +581,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
 
     def test_history_button_page_and_english_history_are_rendered(self):
         self.authenticate("stranger")
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("DELETE FROM selections WHERE voter_id = 'stranger'")
         self.assertEqual(self.client.post(
             "/polls/1/vote", data="csrf=test-csrf&option=10",
@@ -510,7 +607,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertIn("Voted for", english)
 
     def test_history_records_include_bilingual_attributes_for_live_language_switch(self):
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute(
                 """
                 INSERT INTO poll_activity
@@ -529,13 +626,13 @@ class OptionStatusRoutesTest(unittest.TestCase):
     def test_deleting_poll_cascades_all_history_records(self):
         self.authenticate()
         self.assertEqual(self.post_statuses({10: ("confirmed", "")}).status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM poll_activity WHERE poll_id = 1").fetchone()[0], 1)
         response = self.client.post("/admin/polls/manage", data={
             "csrf": "test-csrf", "operation": "confirm-delete:1",
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM poll_activity WHERE poll_id = 1").fetchone()[0], 0)
             self.assertIsNone(db.execute("SELECT id FROM polls WHERE id = 1").fetchone())
 
@@ -577,18 +674,27 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "activity_week": (current + timedelta(days=4)).isoformat(),
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT activity_week_start FROM polls WHERE id = 2").fetchone()[0], current.isoformat())
             event = db.execute("SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 2").fetchone()
+            self.assertEqual(
+                {row[0] for row in db.execute("SELECT id FROM options WHERE poll_id = 2")},
+                {-1, -2},
+            )
         self.assertEqual(event[0], "created")
         self.assertIn("活动周", event[1])
         self.assertIn("activity week:", event[2])
-        self.assertEqual(
-            {row[0] for row in db.execute("SELECT id FROM options WHERE poll_id = 2")},
-            {-1, -2},
-        )
         poll_html = self.client.get("/polls/2").get_data(as_text=True)
         self.assertLess(poll_html.index("Court D"), poll_html.index("Court E"))
+
+    def test_management_keyword_matches_unicode_normalized_option(self):
+        self.authenticate()
+        response = self.client.get("/admin", query_string={"keyword": "ＣＯＵＲＴ　Ａ"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Practice poll", response.get_data(as_text=True))
+        response = self.client.get("/admin", query_string={"keyword": "no-such-option"})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Practice poll", response.get_data(as_text=True))
 
     def test_invalid_activity_week_does_not_create_poll(self):
         self.authenticate()
@@ -598,7 +704,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "activity_week": "2026-02-30",
         })
         self.assertEqual(response.status_code, 422)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM polls").fetchone()[0], 1)
 
     def test_open_poll_edit_updates_activity_week_in_same_history_entry(self):
@@ -613,7 +719,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 303)
         expected_week = (current + timedelta(days=7)).isoformat()
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT activity_week_start FROM polls WHERE id = 1").fetchone()[0], expected_week)
             events = db.execute("SELECT event_type, description, description_en FROM poll_activity WHERE poll_id = 1").fetchall()
         self.assertEqual(len(events), 1)
@@ -624,7 +730,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
 
     def test_open_poll_edit_without_activity_week_field_preserves_existing_assignment(self):
         current = date.fromisoformat(vote_app.poll_week_start())
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("UPDATE polls SET activity_week_start = ? WHERE id = 1", (current.isoformat(),))
         self.authenticate()
         response = self.client.post("/polls/1/edit", data={
@@ -633,13 +739,13 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "option_12": "Court C", "options": "", "deadline": "",
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT activity_week_start FROM polls WHERE id = 1").fetchone()[0], current.isoformat())
             self.assertEqual(db.execute("SELECT COUNT(*) FROM poll_activity WHERE poll_id = 1").fetchone()[0], 0)
 
     def test_invalid_activity_week_edit_preserves_option_status_values(self):
         self.authenticate()
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("UPDATE options SET status_type = 'confirmed' WHERE id = 10")
             db.execute("UPDATE options SET status_type = 'custom', status_text = 'Indoor court' WHERE id = 11")
         response = self.client.post("/polls/1/edit", data={
@@ -655,7 +761,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertIn('value="Indoor court"', html)
 
     def test_closed_poll_activity_week_can_be_changed_without_reopening(self):
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("UPDATE polls SET is_open = 0 WHERE id = 1")
         self.authenticate()
         editor = self.client.get("/polls/1/edit")
@@ -666,7 +772,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "csrf": "test-csrf", "activity_week": (current - timedelta(days=2)).isoformat(),
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             poll = db.execute("SELECT activity_week_start, is_open FROM polls WHERE id = 1").fetchone()
             event_count = db.execute("SELECT COUNT(*) FROM poll_activity WHERE poll_id = 1").fetchone()[0]
         self.assertEqual(poll, ((current - timedelta(days=7)).isoformat(), 0))
@@ -677,7 +783,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         weeks = {1: current.isoformat(), 2: (current + timedelta(days=7)).isoformat(),
                  3: (current + timedelta(days=14)).isoformat(), 4: None,
                  5: (current - timedelta(days=7)).isoformat(), 6: (current - timedelta(days=14)).isoformat()}
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             for poll_id, week in weeks.items():
                 if poll_id == 1:
                     db.execute("UPDATE polls SET activity_week_start = ? WHERE id = 1", (week,))
@@ -688,7 +794,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
                         VALUES (?, ?, '', 'multiple', 1, 'creator', NULL, ?,
                                 '2026-12-01T00:00:00Z', '2026-12-01T00:00:00Z')""",
                         (poll_id, f"Poll {poll_id}", week))
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.row_factory = sqlite3.Row
             priority = [row["id"] for row in vote_app.list_public_polls(db, activity_week_priority=True)]
             original = [row["id"] for row in vote_app.list_public_polls(db)]
@@ -712,7 +818,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             self.assertIn(label, english)
 
     def test_option_deletion_requires_confirmation_and_preserves_audit_history(self):
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("DELETE FROM selections WHERE option_id = 10")
             db.execute("INSERT INTO selections (option_id, voter_id) VALUES (11, 'creator')")
         self.authenticate("stranger")
@@ -734,7 +840,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "expected_vote_count": "1", "expected_option_label": "Court A",
         })
         self.assertEqual(response.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT id FROM options WHERE poll_id = 1 ORDER BY id").fetchall(), [(11,), (12,)])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 10").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 11 AND voter_id = 'creator'").fetchone()[0], 1)
@@ -768,7 +874,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "options": "Court D", "deadline": "",
         })
         self.assertEqual(added.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             new_option = db.execute(
                 "SELECT id, label FROM options WHERE poll_id = 1 AND label = 'Court D'"
             ).fetchone()
@@ -798,7 +904,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             content_type="application/x-www-form-urlencoded",
         )
         self.assertEqual(stale_vote.status_code, 400)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 12").fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM options WHERE id = ?", (new_option[0],)).fetchone()[0], 0)
 
@@ -810,7 +916,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "expected_vote_count": "9" * 20, "expected_option_label": "Court A",
         })
         self.assertEqual(invalid_count.status_code, 400)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("INSERT INTO selections (option_id, voter_id) VALUES (10, 'creator')")
         stale = self.client.post("/polls/1/options/10/delete", data={
             "csrf": "test-csrf", "confirm": "delete",
@@ -818,7 +924,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         })
         self.assertEqual(stale.status_code, 409)
         self.assertIn("2 张选票", stale.get_data(as_text=True))
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM selections WHERE option_id = 10").fetchone()[0], 2)
             db.execute("UPDATE options SET label = 'Court A revised' WHERE id = 10")
         renamed_stale = self.client.post("/polls/1/options/10/delete", data={
@@ -861,7 +967,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "expected_vote_count": "0", "expected_option_label": "Court C",
         })
         self.assertEqual(rejected.status_code, 409)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(
                 db.execute("SELECT id FROM options WHERE poll_id = 1").fetchall(),
                 [(12,)],
@@ -880,7 +986,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             "mode": "single", "options": "报名", "deadline": "",
         })
         self.assertEqual(created.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             poll_id = db.execute(
                 "SELECT id FROM polls WHERE title = 'Event signup'"
             ).fetchone()[0]
@@ -896,7 +1002,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             content_type="application/x-www-form-urlencoded",
         )
         self.assertEqual(voted.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(
                 db.execute("SELECT COUNT(*) FROM selections WHERE option_id = ?", (option_id,)).fetchone()[0],
                 1,
@@ -908,7 +1014,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
             f"option_{option_id}": "报名人数", "options": "", "deadline": "",
         })
         self.assertEqual(edited.status_code, 303)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             self.assertEqual(
                 db.execute("SELECT COUNT(*) FROM options WHERE poll_id = ?", (poll_id,)).fetchone()[0],
                 1,
@@ -929,7 +1035,7 @@ class OptionStatusRoutesTest(unittest.TestCase):
         self.assertEqual(self.client.get("/polls/1/options/999/delete").status_code, 404)
         self.assertEqual(self.client.get("/polls/1/options/9223372036854775808/delete").status_code, 404)
         self.assertEqual(self.client.get("/polls/1/options/-9223372036854775809/delete").status_code, 404)
-        with sqlite3.connect(vote_app.DATABASE) as db:
+        with fixture_database(vote_app.DATABASE) as db:
             db.execute("UPDATE polls SET is_open = 0 WHERE id = 1")
         self.assertEqual(self.client.get("/polls/1/options/10/delete").status_code, 403)
 

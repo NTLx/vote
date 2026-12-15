@@ -1,0 +1,10 @@
+.git
+.github
+.env
+.env.*
+compose.yaml
+/data/
+/tests/
+/docs/
+__pycache__/
+*.pyc

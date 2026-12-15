@@ -2,7 +2,7 @@ name: Verify Vote
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "feature/**"]
   pull_request:
     branches: [main]
 
@@ -17,6 +17,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check committed whitespace
+        run: |
+          git diff --check HEAD^ HEAD
+          git diff --check origin/main...HEAD
 
       - name: Install Python dependencies
         run: python -m pip install --disable-pip-version-check -r requirements.txt
@@ -26,8 +32,8 @@ jobs:
 
       - name: Check JavaScript syntax
         run: |
-          node --check static/pwa.js
-          node --check static/service-worker.js
+          node --check public/static/pwa.js
+          node --check public/static/service-worker.js
           node --test tests/test_browser_scripts.cjs
 
       - name: Build Docker image
@@ -52,3 +58,41 @@ jobs:
           curl -fsSI http://127.0.0.1:8000/static/manifest.webmanifest | grep -qi 'Content-Type: application/manifest+json'
           curl -fsS http://127.0.0.1:8000/offline >/dev/null
           curl -fsS http://127.0.0.1:8000/offline/scoreboard >/dev/null
+
+  remote-test:
+    runs-on: ubuntu-latest
+    services:
+      libsql:
+        image: ghcr.io/tursodatabase/libsql-server:v0.24.33
+        ports:
+          - 127.0.0.1:8080:8080
+    env:
+      VOTE_TEST_REMOTE: "1"
+      TURSO_DATABASE_URL: http://127.0.0.1:8080
+      TURSO_AUTH_TOKEN: ci-only-placeholder
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Wait for Hrana 3
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/v3 >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+
+      - name: Run the same application suite against real libSQL
+        run: python -m unittest discover -s tests -v
+
+      - name: Verify canonical Vercel public assets
+        run: |
+          test -f public/static/manifest.webmanifest
+          test -f public/static/service-worker.js
+          test -f public/static/pwa.js
+          test ! -d static
