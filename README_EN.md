@@ -39,6 +39,12 @@ If Turso is already installed, you can also import the repository in Vercel, use
 
 Docker and Vercel are two deployment options for the same application. They use independent databases by default; data migration and synchronization are not automatic. Usage limits and costs depend on the selected Vercel and Turso plans.
 
+### Administrator login and credential changes
+
+Choose your own `ADMIN_USERNAME` and `ADMIN_PASSWORD` at deployment time. There is no default password and no administrator registration step. Open the site's login page or management entry and sign in using these two values.
+
+To reset or change credentials, open **Settings → Environment Variables** in the Vercel project, update `ADMIN_USERNAME` or `ADMIN_PASSWORD` for the intended environment (Production or Preview), and redeploy it. No Turso database changes are needed; regular users and polls are preserved. Keep `SECRET_KEY` unchanged for normal upgrades. If credentials are compromised, rotate `SECRET_KEY` as well to invalidate existing sessions on the new deployment, including regular user sessions. Changing only the administrator password does not immediately revoke previously issued administrator sessions, which last up to eight hours. Older deployments can retain their original environment variables; review their access permissions separately.
+
 ## Deploy with Docker Compose
 
 For a first-time deployment on a Linux host, clone the repository and create a local `compose.yaml` and `.env` from the examples. Set `ADMIN_PASSWORD` and `SECRET_KEY` in `.env` to separate random values. Set `VOTE_UID` and `VOTE_GID` to the host user and group that own `./data`. Both default to 1000.

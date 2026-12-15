@@ -39,6 +39,12 @@
 
 Docker 与 Vercel 是同一应用的两种部署选择，默认使用独立数据库，不会自动迁移或同步数据。Vercel 和 Turso 的用量、套餐及费用以各平台实际配置为准。
 
+### 管理员登录与凭据修改
+
+首次部署时由部署者自行设置 `ADMIN_USERNAME` 和 `ADMIN_PASSWORD`，没有默认密码，也不需要在网站注册管理员。打开网站首页的「登录」或页头管理入口，使用这两个变量的值登录。
+
+忘记密码或需要修改凭据时，进入 Vercel 项目的 **Settings → Environment Variables**，在正确的环境（Production 或 Preview）修改 `ADMIN_USERNAME` 或 `ADMIN_PASSWORD`，然后重新部署该环境。无需修改 Turso 数据库，也不会删除普通用户或投票数据。常规升级请保留原有 `SECRET_KEY`；如果密码泄露，同时轮换 `SECRET_KEY`，使旧部署切换至新版本后的已有会话失效（包括普通用户会话）。仅更改管理员密码不会立即撤销已签发的管理员会话，旧会话最长有效八小时。若仍保留旧部署的可访问地址，其环境变量不会随新部署自动更新，应一并检查旧部署的访问权限。
+
 ## Docker Compose 部署
 
 首次部署时，在 Linux 主机上克隆仓库，从示例创建本地 `compose.yaml` 和 `.env`，再为 `.env` 中的 `ADMIN_PASSWORD` 和 `SECRET_KEY` 分别填入独立的随机值。将 `VOTE_UID` 和 `VOTE_GID` 设为拥有 `./data` 的宿主机用户和组 ID，默认均为 1000。
